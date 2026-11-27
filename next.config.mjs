@@ -48,6 +48,17 @@ const nextConfig = {
         source: '/:path*',
         headers: securityHeaders,
       },
+      {
+        // 首页为动态渲染（数据层含 no-store fetch，无法 ISR），由边缘 CDN 缓存 60 秒。
+        // 首页不含用户专属数据，个性化在客户端经 /api 拉取，不会串扰。
+        source: '/',
+        headers: [
+          {
+            key: 'Cache-Control',
+            value: 'public, s-maxage=60, stale-while-revalidate=300',
+          },
+        ],
+      },
     ];
   },
 };
