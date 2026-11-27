@@ -53,7 +53,12 @@ function initStorage(): void {
     try {
       const redis = new Redis({
         url: upstashUrl,
-        token: upstashToken
+        token: upstashToken,
+        // Upstash 客户端默认给 REST fetch 加 cache:'no-store'，这会让 Next 在
+        // 静态预渲染时抛 DYNAMIC_SERVER_USAGE，首页因此被迫动态渲染、无法 ISR。
+        // 改为 'default'：POST 请求本就不会进入 Next Data Cache，运行时读写
+        // 仍然实时（会话/限流不受影响），同时预渲染不再被 no-store 中断。
+        cache: 'default'
       });
       cacheInstance = new RedisCacheStore(redis);
       sessionInstance = new RedisSessionStore(redis);
