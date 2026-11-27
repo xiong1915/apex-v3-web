@@ -8,7 +8,7 @@ import {formatBeijingDisplay} from '@/lib/f1/time';
 import {sessionEvidence} from '@/lib/profile/paddock';
 import styles from './race-cockpit.module.css';
 
-export function RaceCockpit({meeting,race,qualifying,sprint}:{meeting:F1Meeting;race:DetailedRaceResultItem[];qualifying:DetailedQualifyingResultItem[];sprint:DetailedSprintResultItem[]}){
+export function RaceCockpit({meeting,race,qualifying,sprint}:{meeting:F1Meeting;race:Pick<DetailedRaceResultItem,'position'|'driverId'|'driverName'|'points'>[];qualifying:Pick<DetailedQualifyingResultItem,'position'|'driverId'|'driverName'>[];sprint:Pick<DetailedSprintResultItem,'position'|'driverId'|'driverName'|'points'>[]}){
  const [now,setNow]=useState<number|null>(null);
   useEffect(()=>{
     const tick=()=>{if(typeof document!=='undefined'&&!document.hidden)setNow(Date.now());};

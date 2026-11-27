@@ -11,20 +11,20 @@ import { AutoRefresher } from '@/components/auto_refresher';
 import { formatBeijingDisplay } from '@/lib/f1/time';
 import { RaceStateService } from '@/lib/f1/race-state';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 60;
 async function MyPaddock() {
  const [teams,drivers,last]=await Promise.all([defaultF1Service.getConstructorStandingsResult(),defaultF1Service.getDriverStandingsResult(),defaultF1Service.getLastRaceResultResult()]);
  const recent=last.data?await defaultF1Service.getRaceResult(last.data.season,last.data.round):[];
  const source=(value:string)=>({live:'上游数据',cache:'缓存快照',lkg:'上次可用快照',unavailable:'暂不可用'}[value]||'来源待核实');
  const note=`车队积分：${source(teams.source)}${teams.fetchedAt?` · ${formatBeijingDisplay(teams.fetchedAt)}`:''}；车手积分：${source(drivers.source)}${drivers.fetchedAt?` · ${formatBeijingDisplay(drivers.fetchedAt)}`:''}。最近正赛：${source(last.source)}。`;
- return <Paddock teams={teams.data} drivers={drivers.data} recent={recent} recentRound={last.data?.round} note={note}/>;
+ return <Paddock teams={teams.data.map(t=>({teamId:t.teamId,rank:t.rank,points:t.points,name:t.name,officialRound:t.officialRound,snapshotSession:t.snapshotSession}))} drivers={drivers.data.map(d=>({driverId:d.driverId,teamId:d.teamId,name:d.name,rank:d.rank,points:d.points,officialRound:d.officialRound,snapshotSession:d.snapshotSession}))} recent={recent.map(r=>({driverId:r.driverId,driverName:r.driverName,constructorId:r.constructorId,position:r.position,points:r.points,status:r.status}))} recentRound={last.data?.round} note={note}/>;
 }
 async function Cockpit() {
  const {currentMeeting:meeting}=await defaultF1Service.getRaceCover();
  const now=Date.now();
  const due=(type:string)=>meeting.sessions.some(session=>session.type===type&&Date.parse(session.startTimeUTC)<=now);
  const [race,qualifying,sprint]=await Promise.all([due('race')?defaultF1Service.getRaceResult(meeting.season,meeting.round):[],due('qualifying')?defaultF1Service.getQualifyingResult(meeting.season,meeting.round):[],due('sprint')?defaultF1Service.getSprintResult(meeting.season,meeting.round):[]]);
- return <RaceCockpit meeting={meeting} race={race} qualifying={qualifying} sprint={sprint}/>;
+ return <RaceCockpit meeting={meeting} race={race.map(r=>({position:r.position,driverId:r.driverId,driverName:r.driverName,points:r.points}))} qualifying={qualifying.map(r=>({position:r.position,driverId:r.driverId,driverName:r.driverName}))} sprint={sprint.map(r=>({position:r.position,driverId:r.driverId,driverName:r.driverName,points:r.points}))}/>;
 }
 async function Cover() {
  const overview = await defaultF1Service.getRaceCover();

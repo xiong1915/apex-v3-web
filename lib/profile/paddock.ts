@@ -1,7 +1,11 @@
 import type {ConstructorStanding, DriverStanding, DetailedRaceResultItem, F1Session} from '@/lib/f1/types';
 import {RaceStateService} from '@/lib/f1/race-state';
 
-export function selectFavoriteTeams(ids: string[], teams: ConstructorStanding[], drivers: DriverStanding[], recent: DetailedRaceResultItem[]) {
+export type PaddockTeam = Pick<ConstructorStanding, 'teamId' | 'rank' | 'points' | 'name' | 'officialRound' | 'snapshotSession'>;
+export type PaddockDriver = Pick<DriverStanding, 'driverId' | 'teamId' | 'name' | 'rank' | 'points' | 'officialRound' | 'snapshotSession'>;
+export type PaddockResult = Pick<DetailedRaceResultItem, 'driverId' | 'driverName' | 'constructorId' | 'position' | 'points' | 'status'>;
+
+export function selectFavoriteTeams(ids: string[], teams: PaddockTeam[], drivers: PaddockDriver[], recent: PaddockResult[]) {
   return ids.map(id => ({id, standing:teams.find(team=>team.teamId===id), drivers:drivers.filter(driver=>driver.teamId===id), recent:recent.filter(row=>row.constructorId===id)}));
 }
 
