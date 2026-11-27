@@ -252,6 +252,8 @@ export class F1Service {
   private cache: CacheStore;
   private lkg: LastKnownGoodStore;
   private inFlight = new Map<string, Promise<DataFetchResult<any>>>();
+  private overviewInFlight = new Map<string, Promise<F1Overview>>();
+  private syncRecordInFlight = new Map<string, Promise<UpstreamSyncRecord | null>>();
 
   constructor(cache: CacheStore = defaultCache, lkg: LastKnownGoodStore = defaultLkgStore) {
     this.cache = cache;
@@ -264,6 +266,16 @@ export class F1Service {
     await this.cache.delete(`f1:v3:overview:${season}`);
   }
   async getUpstreamSyncRecord(season = '2026'): Promise<UpstreamSyncRecord | null> {
+    const pending = this.syncRecordInFlight.get(season);
+    if (pending) return pending;
+    const task = this.readUpstreamSyncRecord(season);
+    this.syncRecordInFlight.set(season, task);
+    try { return await task; }
+    finally {
+      if (this.syncRecordInFlight.get(season) === task) this.syncRecordInFlight.delete(season);
+    }
+  }
+  private async readUpstreamSyncRecord(season: string): Promise<UpstreamSyncRecord | null> {
     const domains = ['calendar', 'driverStandings', 'constructorStandings', 'lastResult'];
     const records = await Promise.all(domains.map(domain => this.cache.get<UpstreamSyncRecord>(`${UPSTREAM_SYNC_STATUS_KEY}:${season}:${domain}`)));
     const known = records.filter((r): r is UpstreamSyncRecord => Boolean(r));
@@ -288,20 +300,23 @@ export class F1Service {
   private async loadDomainOnce<T>(season: string, domain: string, key: string, ttl: number, freshness: number,
     fetcher: () => Promise<T>, valid: (data: T) => boolean, force = false): Promise<DataFetchResult<T>> {
     if (!force) {
-      let postRace = false;
-      if (domain !== 'calendar' && domain !== 'seasons' && Number(season) === new Date().getUTCFullYear()) {
-        const calendar = await this.getCalendarResult(season);
-        const event = postSessionWindow(calendar.data);
-        if(event){
-          const overview=await this.cache.get<F1Overview>(`f1:v3:overview:${season}`);
-          const done=overview?.standingsCutoffVerified && (overview.scopeDetail?.driverStandingsRound || 0)>=event.round && (overview.scopeDetail?.constructorStandingsRound || 0)>=event.round && (event.type!=='race'||(overview.previousRace?.round || 0)>=event.round&&overview.hasLatestRaceResult===true);
-          postRace=!done;
-        }
-      }
       const cached = await this.cache.get<any>(key);
-      if(postRace && cached?.result?.fetchedAt && Date.now()-Date.parse(cached.result.fetchedAt)>90000) return this.loadDomainOnce(season,domain,key,90,freshness,fetcher,valid,true);
-      if (cached?.dataCacheVersion === 1 && valid(cached.result?.data)) return {...cached.result, cacheHit: true, source: cached.result.source === 'lkg' ? 'lkg' : 'cache'};
-      if (cached && valid(cached)) return {data: cached, source: 'cache', cacheHit: true, fetchedAt: undefined, isStale: false};
+      if (cached) {
+        let postRace = false;
+        const staleForPostRace = Boolean(cached?.result?.fetchedAt && Date.now() - Date.parse(cached.result.fetchedAt) > 90000);
+        if (staleForPostRace && domain !== 'calendar' && domain !== 'seasons' && Number(season) === new Date().getUTCFullYear()) {
+          const calendar = await this.getCalendarResult(season);
+          const event = postSessionWindow(calendar.data);
+          if (event) {
+            const overview = await this.cache.get<F1Overview>(`f1:v3:overview:${season}`);
+            const done = overview?.standingsCutoffVerified && (overview.scopeDetail?.driverStandingsRound || 0) >= event.round && (overview.scopeDetail?.constructorStandingsRound || 0) >= event.round && (event.type !== 'race' || (overview.previousRace?.round || 0) >= event.round && overview.hasLatestRaceResult === true);
+            postRace = !done;
+          }
+        }
+        if (postRace) return this.loadDomainOnce(season, domain, key, 90, freshness, fetcher, valid, true);
+        if (cached?.dataCacheVersion === 1 && valid(cached.result?.data)) return {...cached.result, cacheHit: true, source: cached.result.source === 'lkg' ? 'lkg' : 'cache'};
+        if (valid(cached)) return {data: cached, source: 'cache', cacheHit: true, fetchedAt: undefined, isStale: false};
+      }
     }
     let live: T;
     try {
@@ -425,6 +440,17 @@ export class F1Service {
   }
 
   async getOverview(season: string = '2026'): Promise<F1Overview> {
+    const pending = this.overviewInFlight.get(season);
+    if (pending) return pending;
+    const task = this.buildOverview(season);
+    this.overviewInFlight.set(season, task);
+    try { return await task; }
+    finally {
+      if (this.overviewInFlight.get(season) === task) this.overviewInFlight.delete(season);
+    }
+  }
+
+  private async buildOverview(season: string): Promise<F1Overview> {
     const cacheKey = `f1:v3:overview:${season}`;
     const cached = await this.cache.get<F1Overview>(cacheKey);
     if (cached) {

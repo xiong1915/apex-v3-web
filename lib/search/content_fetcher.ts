@@ -107,6 +107,8 @@ export function extractCleanParagraphs(html: string): string[] {
     .map(m => m[1].replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim())
     .filter(t => {
       if (t.length < 15) return false;
+      if (/^(?:刚刚发布\s*)?[\{\[]\s*"[a-zA-Z0-9_-]+"\s*:/i.test(t)) return false;
+      if (/^[\w.-]+\s*\{[^}]*\}/.test(t)) return false;
       if (/特别声明：|版权声明|免责声明|All rights reserved|点击下载客户端/i.test(t)) return false;
       return true;
     });

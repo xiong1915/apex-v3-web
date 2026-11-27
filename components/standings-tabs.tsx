@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { LiquidGlass } from '@/components/ui/liquid-glass';
 import { teamStyle } from '@/lib/ui/team-colors';
@@ -49,7 +50,7 @@ export function StandingsTabs({
         if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
         event.preventDefault();
         const next=event.key==='Home'?'driver':event.key==='End'?'team':activeTab==='driver'?'team':'driver';
-        switchTab(next);(next==='driver'?driverRef:teamRef).current?.focus();
+        flushSync(() => switchTab(next));(next==='driver'?driverRef:teamRef).current?.focus();
       }}>
         <button
           type="button"

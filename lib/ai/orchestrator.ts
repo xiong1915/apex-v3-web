@@ -118,14 +118,15 @@ export class AIOrchestrator {
 
     // Relative meetings are resolved from the current snapshot in buildPrompt.
 
-    // 若涉及 F1 实体但未带 F1 标签，前置 F1 2026 提高专业召回率，规避误匹配乒乓球(WTT)等非赛车体育
-    const isF1Domain = /(汉密尔顿|维斯塔潘|勒克莱尔|诺里斯|安东内利|拉塞尔|皮亚斯特里|法拉利|梅赛德斯|迈凯伦|红牛|排位赛|冲刺赛|大奖赛|正赛|赛车|分站|积分榜)/i.test(q);
+    // 若涉及 F1 实体但未带 F1 标签，前置 F1 年份提高专业召回率，规避误匹配乒乓球(WTT)等非赛车体育
+    const isF1Domain = /(汉密尔顿|维斯塔潘|勒克莱尔|诺里斯|安东内利|拉塞尔|皮亚斯特里|塞恩斯|阿隆索|法拉利|梅赛德斯|迈凯伦|红牛|阿斯顿马丁|威廉姆斯|哈斯|索伯|奥迪|排位赛|冲刺赛|大奖赛|正赛|赛车|分站|积分榜)/i.test(q);
     const hasF1Tag = /(f1|一级方程式|formula 1)/i.test(q);
     if (isF1Domain && !hasF1Tag) {
-      q = `F1 ${q.match(/(?:19|20)\d{2}/)?.[0] || currYear} ${q}`;
+      const explicitYear = q.match(/(?:19|20)\d{2}/)?.[0];
+      q = explicitYear ? `F1 ${q}` : `F1 ${currYear} ${q}`;
     }
 
-    return q.replace(/\s+/g, ' ').trim() || rawQuery.trim();
+    return q.replace(/[？?！!。，、]/g, ' ').replace(/\s+/g, ' ').trim() || rawQuery.trim();
   }
 
   /**
@@ -133,9 +134,17 @@ export class AIOrchestrator {
    */
   isSearchNeeded(query: string, intent: UserIntent): boolean {
     const q = (query || '').trim();
+    if (!q) return false;
     if (/https?:\/\/[^\s<>"'()]+/i.test(q)) return false; // 用户指定网址由通道一直通，无需执行普通搜索
     if (intent === 'F1_NEWS') return true;
-    return /(搜索|搜一下|搜搜|搜|上网搜|联网|查一下|查查|查一查|找找|检索|实时|最新|最近|近期|动态|新闻|资讯|传闻|转会|加盟|签约|发布|现状|怎么回事|发生|谁拿了|前三|排位赛|排位|冲刺赛|news|search)/i.test(q);
+
+    const asksPureCanonicalTable =
+      intent === 'F1_FACTUAL' &&
+      !/(排位|杆位|冲刺|转会|加盟|签约|最新新闻|报道|传闻|拉斯维加斯|新加坡|卡塔尔|阿布扎比|巴林|上海|中国|日本|澳大利亚|摩纳哥|英国|银石|意大利|蒙扎|迈阿密|加拿大|奥地利|匈牙利|比利时|荷兰|西班牙|墨西哥|巴西|沙特|伊莫拉|巴库|阿塞拜疆)/i.test(q) &&
+      /(积分榜|赛历|下一站|上一站.*(?:冠军|时间|地点))/i.test(q);
+    if (asksPureCanonicalTable) return false;
+
+    return /(搜索|搜一下|搜搜|搜一搜|上网搜|上网查|联网|查一下|查查|查一查|找找|检索|实时|最新|最近|近期|动态|新闻|资讯|传闻|转会|加盟|签约|发布|现状|怎么回事|发生了什么|谁拿了|前三|排位赛|排位|冲刺赛|杆位|天气|气温|预报|空气质量|台风|股价|股票|汇率|金价|油价|赛程|赛果|战报|冠军|谁赢|夺冠|比分|今天|今日|昨天|本周|今年|news|search|weather)/i.test(q);
   }
 
   /**
@@ -157,7 +166,9 @@ export class AIOrchestrator {
     if (/(为什么|策略|战术|分析|概率|前景|争冠|推演|预测|undercut|overcut)/i.test(q) && /(f1|车手|车队|冠军|夺冠|积分|进站|轮胎|诺里斯|汉密尔顿|维斯塔潘|勒克莱尔|安东内利|拉塞尔|皮亚斯特里|undercut|overcut)/i.test(q)) return 'F1_ANALYSIS';
 
     // 2. F1 事实类意图 (下一站、赛历、几点开赛、当前榜首、上一站赛果、积分情况)
-    if (/(下一[场站]|什么时候开赛|开赛|赛程|赛历|几号|几点|积分榜|排名|排第几|谁是第一|谁领跑|榜首|多少分|领跑|上[一站场]|谁夺冠|夺冠|谁赢了|冠军|杆位|最快圈|领奖台)/i.test(q)) {
+    const hasExplicitNonF1Topic = /(nba|cba|wtt|ufc|nfl|mlb|世界杯|英超|西甲|意甲|德甲|法甲|欧冠|亚冠|中超|国乒|乒乓球|羽毛球|网球|斯诺克|奥运会|天气|气温|股价|汇率|票房)/i.test(q);
+    const hasF1ContextCue = /(f1|一级方程式|formula 1|fia|大奖赛|赛车|车队|车手|分站|正赛|排位|冲刺|杆位|最快圈|领奖台|积分榜|下一[场站]|上[一站场]|开赛|发车|赛历|站|维斯塔潘|汉密尔顿|诺里斯|勒克莱尔|安东内利|拉塞尔|皮亚斯特里|法拉利|梅赛德斯|红牛|迈凯伦|阿斯顿马丁|威廉姆斯|奥迪|哈斯)/i.test(q);
+    if (!hasExplicitNonF1Topic && hasF1ContextCue && /(下一[场站]|什么时候开赛|开赛|赛程|赛历|几号|几点|积分榜|排名|排第几|谁是第一|谁领跑|榜首|多少分|领跑|上[一站场]|谁夺冠|夺冠|谁赢了|冠军|杆位|最快圈|领奖台)/i.test(q)) {
       return 'F1_FACTUAL';
     }
 
@@ -259,24 +270,50 @@ export class AIOrchestrator {
     const needSearch = this.isSearchNeeded(query, intent);
     if (needSearch) {
       let searchKw = this.extractSearchKeyword(query, messages);
-      if (/上一站|上一场/.test(searchKw)) {
+      let engineQuery = searchKw;
+
+      // 对非 F1 的实时天气/金融/资讯提问，保留“今天”等自然检索词并去掉礼貌口语词以获得即时卡片
+      const isLiveGeneralQuery = intent === 'GENERAL' && /(天气|气温|预报|空气质量|台风|weather|股价|汇率|金价|油价)/i.test(query);
+      if (isLiveGeneralQuery && /今天|今日/.test(query) && !/\d{4}年\d{1,2}月\d{1,2}日|\d{1,2}月\d{1,2}日/.test(query)) {
+        engineQuery = query
+          .replace(/(怎么样|如何|好不好|吗|呢|请问|帮我查一下|查一下|查查|搜一下)/g, ' ')
+          .replace(/[？?！!。，、]/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      } else {
+        engineQuery = engineQuery
+          .replace(/(请问|帮我|查一下|查查|搜一下|怎么样|吗|呢)/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      if (/上一站|上一场/.test(engineQuery)) {
         const season = query.match(/(?:19|20)\d{2}/)?.[0] || String(new Date().getUTCFullYear());
         const previous = (await defaultF1Service.getOverview(season)).previousRace;
-        if (previous) searchKw = searchKw.replace(/上一站|上一场/g, `${season} F1 第${previous.round}站 ${previous.nameZh || previous.name}`);
+        if (previous) {
+          const raceTag = `${season} F1 第${previous.round}站 ${previous.nameZh || previous.name}`;
+          searchKw = searchKw.replace(/上一站|上一场/g, raceTag);
+          engineQuery = engineQuery.replace(/上一站|上一场/g, raceTag);
+        }
       }
-      const isOfficialOnly = /(官方|官网|权威|fia|formula1\.com)/i.test(query);
+
+      const isOfficialOnly = /(官网|官方公告|官方原文|权威发布|fia\.com|formula1\.com|仅官方)/i.test(query);
       const yearMatch = query.match(/\b(19\d\d|20\d\d)\b/);
       const roundMatch = query.match(/第([0-9]{1,2})站/);
       const filterCtx: FilterContext = {
-        query: searchKw,
+        // 传入未强加年份前缀的清洁意图关键词，避免“2026”硬过滤误杀未在标题标明年份的新鲜报道
+        query: searchKw.replace(/^F1\s+20\d{2}\s+/, 'F1 ').trim(),
         season: yearMatch ? yearMatch[1] : undefined,
         round: roundMatch ? parseInt(roundMatch[1], 10) : undefined,
-        meetingName: query.match(/(新加坡|巴林|英国|银石|中国|上海|日本|澳大利亚|摩纳哥|意大利|美国|阿布扎比)/)?.[1],
+        meetingName: query.match(/(新加坡|拉斯维加斯|巴林|英国|银石|中国|上海|日本|铃鹿|澳大利亚|摩纳哥|意大利|蒙扎|美国|迈阿密|加拿大|奥地利|匈牙利|比利时|荷兰|西班牙|巴塞罗那|墨西哥|巴西|沙特|伊莫拉|阿塞拜疆|巴库|卡塔尔|阿布扎比)/)?.[1],
         isOfficialOnly
       };
 
       try {
-        const searchRes = await defaultSearchService.search(searchKw, filterCtx, signal);
+        let searchRes = await defaultSearchService.search(engineQuery || searchKw, filterCtx, signal);
+        if ((!searchRes.success || searchRes.results.length === 0) && engineQuery !== searchKw) {
+          searchRes = await defaultSearchService.search(searchKw, filterCtx, signal);
+        }
         if (searchRes.success && searchRes.results.length > 0) {
           searchResults = searchRes.results;
           for (const item of searchResults.slice(0, 3)) {
@@ -294,9 +331,15 @@ export class AIOrchestrator {
           }
         }
       } catch (err: any) {
+        if (err?.name === 'AbortError') throw err;
         console.warn(`[AIOrchestrator] Search service warning: ${err.message}`);
       }
     }
+
+    const requiresStrictLiveEvidence =
+      needSearch &&
+      searchResults.length === 0 &&
+      (intent === 'F1_NEWS' || /(官方|官网|权威|联网|搜一下|上网搜|排位赛|冲刺赛|谁拿了|前三)/i.test(query));
 
     if (intent === 'GENERAL') {
       let generalPrompt = `你是一个博学、睿智、专业的 AI 智能助手。
@@ -317,10 +360,13 @@ export class AIOrchestrator {
           `2. 若某条证据未取得正文（仅有摘要），在正文中只能说明“据搜索摘要显示”，严禁宣称已阅读全文。\n` +
           `3. 网易等自媒体聚合页面（163.com/dy）必须明确标注为自媒体/网络资讯，严禁误标为官方公告。`;
       } else {
+        if (needSearch) {
+          generalPrompt += `\n\n【联网状态说明】：本次实时联网检索暂未命中直接网页结果。请基于扎实背景知识客观回答问题，并在涉及实时天气、价格、比分或当日新闻时坦诚说明暂未获取到最新联网依据，严禁编造实时数据或虚构链接。`;
+        }
         generalPrompt += `\n请以简体中文自然、专业、详尽地回答用户问题。若用户未提及 F1 或赛车，严禁主动引入 F1 或赛车话题。`;
       }
 
-      return { systemPrompt: generalPrompt, sources, searchResults, evidenceUnavailable: needSearch && searchResults.length === 0 };
+      return { systemPrompt: generalPrompt, sources, searchResults, evidenceUnavailable: requiresStrictLiveEvidence };
     }
 
     // 历史赛季年份检测：如果用户询问历史赛季，优先获取历史官方数据
@@ -365,7 +411,7 @@ ${histContext}
 2. 历史事实严谨性：当提问涉及 ${targetSeason} 赛季历史战绩或总冠军时，严格遵循上方数据，严禁篡改。
 3. 严禁捏造未发生的数据。`;
 
-        return { systemPrompt: histPrompt, sources, searchResults, evidenceUnavailable: needSearch && searchResults.length === 0 };
+        return { systemPrompt: histPrompt, sources, searchResults, evidenceUnavailable: requiresStrictLiveEvidence && sources.length === 0 };
       }
     }
 
@@ -513,7 +559,7 @@ ${contextText}
 5. 回答长度：先给简短结论，再解释关键条件；通常控制在 600 字内，避免在输出上限前留下未完成的段落。
 6. 排版与呈现：使用规范的 Markdown 格式，适当运用清晰小标题、加粗要点与列表，让内容清晰美观、专业可信。`;
 
-    return { systemPrompt, sources, searchResults, evidenceUnavailable: needSearch && searchResults.length === 0 };
+    return { systemPrompt, sources, searchResults, evidenceUnavailable: requiresStrictLiveEvidence && sources.length === 0 };
   }
 
   /**

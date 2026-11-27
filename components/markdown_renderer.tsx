@@ -288,7 +288,7 @@ function renderInlineMarkdown(text: string): React.ReactNode {
   return parts.map((part, index) => {
     const link=part.match(/^\[([^\]]+)\]\(([^\s)]+)\)$/);
     if(link){
-      try{const url=new URL(link[2]);if(['https:','http:'].includes(url.protocol)&&!url.username&&!url.password)return <a key={index} href={url.href} target="_blank" rel="noopener noreferrer" style={{textDecoration:'underline',textUnderlineOffset:'3px'}}>{link[1]}</a>;}catch{}
+      try{const url=new URL(link[2]);if(['https:','http:'].includes(url.protocol)&&!url.username&&!url.password)return <a key={index} href={url.href} target="_blank" rel="noopener noreferrer" style={{color:'#9fd3ff',textDecoration:'underline',textUnderlineOffset:'3px'}}>{link[1]}</a>;}catch{}
       return link[1];
     }
 

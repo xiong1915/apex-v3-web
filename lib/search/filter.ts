@@ -31,7 +31,7 @@ export function filterAndRankCandidates(
   const qLower = context.query.toLowerCase();
   const entities=Object.values(DRIVER_TRANSLATIONS).map(driver=>[driver.zh.split('·').at(-1)!,driver.fullZh.match(/\(([^)]+)\)/)?.[1]?.split(' ').at(-1)?.toLowerCase()].filter((name):name is string=>Boolean(name)));
   const requestedEntities=entities.filter(names=>names.some(name=>qLower.includes(name.toLowerCase())));
-  const f1Query=requestedEntities.length>0 || /(f1|formula\s*(?:1|one)|一级方程式|大奖赛|车手|车队|赛车|排位|杆位|冲刺|积分榜)/i.test(context.query);
+  const f1Query=requestedEntities.length>0 || /(f1|formula\s*(?:1|one)|一级方程式|大奖赛|车手|车队|赛车|排位|杆位|冲刺|积分榜|法拉利|梅赛德斯|红牛|迈凯伦)/i.test(context.query);
 
   const isSingaporeQuery = /(新加坡|marina bay|滨海湾)/i.test(context.query);
   const isQualiQuery = /(排位|杆位|qualifying|pole)/i.test(context.query);
@@ -55,12 +55,11 @@ export function filterAndRankCandidates(
 
     const normalizedUrl = safety.normalizedUrl;
     if (/(?:tickets?|shop|store|merchandise|hospitality|buy-now)(?:[/.?_-]|$)/i.test(new URL(normalizedUrl).pathname) || /门票|购票|商品|立即购买|buy tickets/i.test(title)) continue;
-    if (f1Query && !/(f1|formula\s*(?:1|one)|一级方程式|大奖赛|车手|车队|赛车|排位|杆位|冲刺)/i.test(combinedText)) continue;
-    if (requestedEntities.some(names=>!names.some(name=>combinedText.includes(name.toLowerCase())))) continue;
+    if (f1Query && !/(f1|formula\s*(?:1|one)|一级方程式|大奖赛|车手|车队|赛车|排位|杆位|冲刺|法拉利|梅赛德斯|红牛|迈凯伦|阿斯顿|威廉姆斯|哈斯|索伯|奥迪|alpine|跃马|银箭|围场|夺冠|正赛)/i.test(combinedText)) continue;
+    if (requestedEntities.length === 1 && !requestedEntities[0].some(name=>combinedText.includes(name.toLowerCase()))) continue;
+    if (requestedEntities.length > 1 && !requestedEntities.some(names=>names.some(name=>combinedText.includes(name.toLowerCase())))) continue;
     if (isQualiQuery && !/(排位|杆位|qualifying|pole)/i.test(combinedText)) continue;
     if (isSprintQuery && !/(冲刺|sprint)/i.test(combinedText)) continue;
-    if (isHamiltonQuery && !/(汉密尔顿|hamilton)/i.test(combinedText)) continue;
-    if (isFerrariQuery && !/(法拉利|ferrari)/i.test(combinedText)) continue;
 
     if (seenUrls.has(normalizedUrl)) continue;
     seenUrls.add(normalizedUrl);
@@ -68,8 +67,8 @@ export function filterAndRankCandidates(
     // 2. 彻底剔除垃圾/黑产/直播广告
     if (SPAM_REGEX.test(title) || SPAM_REGEX.test(snippet)) continue;
 
-    // 3. 彻底过滤非赛车体育
-    if (NON_F1_SPORTS_REGEX.test(title) || NON_F1_SPORTS_REGEX.test(snippet)) continue;
+    // 3. 当询问 F1 或非明确球类话题时，过滤无关体育
+    if ((f1Query || !NON_F1_SPORTS_REGEX.test(context.query)) && (NON_F1_SPORTS_REGEX.test(title) || NON_F1_SPORTS_REGEX.test(snippet))) continue;
 
     // 4. 若用户明确要求官方来源，严格仅保留经核实的官方发布机构
     if (context.isOfficialOnly && !safety.isOfficial) {
@@ -79,6 +78,11 @@ export function filterAndRankCandidates(
     // 5. 主题与分站相关性校验
     let score = 0;
 
+    // 命中更多查询实体加分
+    for (const names of requestedEntities) {
+      if (names.some(name => combinedText.includes(name.toLowerCase()))) score += 20;
+    }
+
     // 官方机构拥有最高基础权重
     if (safety.isOfficial) score += 50;
     if (safety.sourceType === 'mainstream_media') score += 20;
@@ -86,11 +90,14 @@ export function filterAndRankCandidates(
     // 分站特定相关性校验：若用户询问特定分站，淘汰完全不提及目标分站的无关内容
     const targetMeeting = context.meetingName || (
       isSingaporeQuery ? '新加坡' :
+      /(拉斯维加斯|las vegas|vegas)/i.test(context.query) ? '拉斯维加斯' :
       /(巴林|bahrain)/i.test(context.query) ? '巴林' :
       /(银石|silverstone)/i.test(context.query) ? '银石' :
       /(蒙扎|monza)/i.test(context.query) ? '蒙扎' :
       /(上海|中国大奖赛|shanghai)/i.test(context.query) ? '上海' :
       /(日本|铃鹿|suzuka)/i.test(context.query) ? '铃鹿' :
+      /(卡塔尔|lusail|qatar)/i.test(context.query) ? '卡塔尔' :
+      /(阿布扎比|abu dhabi|yas marina)/i.test(context.query) ? '阿布扎比' :
       undefined
     );
 
@@ -102,6 +109,14 @@ export function filterAndRankCandidates(
         日本: /japan|japanese|suzuka|日本|铃鹿/i, 铃鹿: /japan|japanese|suzuka|日本|铃鹿/i,
         澳大利亚: /australia|albert park|墨尔本|澳大利亚/i, 摩纳哥: /monaco|摩纳哥/i,
         意大利: /italian|italy|monza|蒙扎|意大利/i, 美国: /united states|austin|americas|美国|奥斯汀/i,
+        拉斯维加斯: /las vegas|vegas|拉斯维加斯/i, 卡塔尔: /qatar|lusail|卡塔尔|卢塞尔/i,
+        墨西哥: /mexico|墨西哥/i, 巴西: /brazil|sao paulo|interlagos|巴西|圣保罗/i,
+        迈阿密: /miami|迈阿密/i, 加拿大: /canada|montreal|加拿大|蒙特利尔/i,
+        奥地利: /austria|spielberg|red bull ring|奥地利/i, 匈牙利: /hungary|hungaroring|匈牙利/i,
+        比利时: /belgium|spa|比利时|斯帕/i, 荷兰: /netherlands|dutch|zandvoort|荷兰/i,
+        西班牙: /spain|spanish|barcelona|madrid|西班牙|巴塞罗那/i,
+        阿塞拜疆: /azerbaijan|baku|阿塞拜疆|巴库/i, 沙特: /saudi|jeddah|沙特|吉达/i,
+        伊莫拉: /imola|emilia romagna|伊莫拉/i,
         阿布扎比: /abu dhabi|yas marina|阿布扎比/i
       };
       const mentionsTarget = combinedText.includes(targetMeeting.toLowerCase()) ||
@@ -142,14 +157,23 @@ export function filterAndRankCandidates(
       score += 10;
     }
 
-    // 赛季年份相关性加分
-    const targetSeason = context.season || context.query.match(/(19\d\d|20\d\d)/)?.[1];
+    // 赛季年份相关性：非当年历史赛季严格过滤；当年只淘汰明确标为旧年份的过期结果，保留无年份实时报道并给当年加分
+    const currentYear = String(new Date().getUTCFullYear());
+    const targetSeason = context.season || context.query.match(/\b(19\d\d|20\d\d)\b/)?.[1];
     if (targetSeason) {
       const mentionedYears: string[] = combinedText.match(/\b(?:19|20)\d{2}\b/g) || [];
-      if (!mentionedYears.includes(targetSeason) && !normalizedUrl.includes(targetSeason)) continue;
+      if (targetSeason !== currentYear) {
+        if (!mentionedYears.includes(targetSeason) && !normalizedUrl.includes(targetSeason)) continue;
+      } else {
+        const onlyPastYears =
+          mentionedYears.some(y => Number(y) >= 1950 && Number(y) < Number(currentYear)) &&
+          !mentionedYears.includes(currentYear) &&
+          !normalizedUrl.includes(currentYear);
+        if (onlyPastYears) continue;
+      }
     }
-    if (targetSeason && combinedText.includes(targetSeason)) {
-      score += 15;
+    if (targetSeason && (combinedText.includes(targetSeason) || normalizedUrl.includes(targetSeason))) {
+      score += 20;
     }
 
     // 规避自媒体充当官方

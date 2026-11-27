@@ -190,11 +190,11 @@ export async function POST(req: NextRequest) {
 
     const wantStream = body.stream !== false; // 默认流式
 
-    // 5. 建立请求取消控制器，并设置 25 秒超时与客户端中断监听
+    // 5. 建立请求取消控制器，并设置 30 秒超时与客户端中断监听
     const abortController = new AbortController();
     const timeoutTimer = setTimeout(() => {
       abortController.abort(new Error('REQUEST_TIMEOUT'));
-    }, 25000);
+    }, 30000);
 
     req.signal.addEventListener('abort', () => {
       clearTimeout(timeoutTimer);

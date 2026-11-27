@@ -59,6 +59,10 @@ function AIWorkspace() {
   const accountDrafts = useRef(new Map<string, {messages: ChatTurn[]; input: string}>());
   const [historyOpen, setHistoryOpen] = useState(false);
   const [responseMode, setResponseMode] = useState('自动选择事实快答或深度分析');
+  const [streamingStage, setStreamingStage] = useState('正在核对资料并准备回答…');
+  const [retrievalTimeMs, setRetrievalTimeMs] = useState<number | null>(null);
+  const [copiedId, setCopiedId] = useState<string | null>(null);
+  const copyTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeHistory = useCallback(() => setHistoryOpen(false), []);
   const isGenerating = status === 'submitting' || status === 'streaming';
 
@@ -79,6 +83,8 @@ function AIWorkspace() {
     setStreamingFactCard(null);
     setStatus('idle');
     setResponseMode('自动选择事实快答或深度分析');
+    setStreamingStage('正在核对资料并准备回答…');
+    setRetrievalTimeMs(null);
     userScrolledUpRef.current = false;
   }, []);
   const history = useConversationHistory(!authChecking, messages, replaceConversationMessages, isGenerating, submissionLockRef, accountId);
@@ -121,6 +127,7 @@ function AIWorkspace() {
   useEffect(() => () => {
     abortControllerRef.current?.abort();
     abortControllerRef.current = null;
+    if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
   }, []);
 
   // 隐藏全局 footer，使 AI 控制台独占视口高度并防止窗口滚动切除顶部
@@ -166,8 +173,17 @@ function AIWorkspace() {
     if (!el) return;
     el.style.height = 'auto';
     const nextHeight = Math.min(el.scrollHeight, 160);
-    el.style.height = `${Math.max(nextHeight, 24)}px`;
+    el.style.height = `${Math.max(nextHeight, 26)}px`;
   }, [input]);
+
+  const handleCopy = useCallback(async (id: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content);
+      setCopiedId(id);
+      if (copyTimerRef.current) clearTimeout(copyTimerRef.current);
+      copyTimerRef.current = setTimeout(() => setCopiedId(prev => (prev === id ? null : prev)), 2000);
+    } catch {}
+  }, []);
 
   // 中断当前流式请求
   const handleStop = useCallback(() => {
@@ -226,6 +242,8 @@ function AIWorkspace() {
     setStreamingContent('');
     setStreamingSources([]);
     setStreamingFactCard(null);
+    setStreamingStage('正在核对资料并准备回答…');
+    setRetrievalTimeMs(null);
     setErrorMessage(null);
 
     const apiPayload: AIMessage[] = buildChatContext(retryIndex >= 0 ? messages.slice(0, retryIndex + 1) : nextHistory);
@@ -288,6 +306,13 @@ function AIWorkspace() {
         if (abortControllerRef.current !== controller || controller.signal.aborted) return;
         if (parsed.type === 'meta' && parsed.label) {
           setResponseMode(parsed.label);
+        } else if (parsed.type === 'timing') {
+          if (parsed.stage === 'routing') {
+            setStreamingStage('正在检索官网与多源网页实时资讯…');
+          } else if (parsed.stage === 'retrieval') {
+            if (typeof parsed.elapsedMs === 'number') setRetrievalTimeMs(parsed.elapsedMs);
+            setStreamingStage('检索完成，正在整合回答…');
+          }
         } else if (parsed.type === 'delta' && parsed.content) {
           collectedText += parsed.content;
           setStreamingContent(collectedText);
@@ -409,6 +434,10 @@ function AIWorkspace() {
     void history.startNew();
     setStreamingContent('');
     setStreamingSources([]);
+    setStreamingFactCard(null);
+    setStreamingStage('正在核对资料并准备回答…');
+    setRetrievalTimeMs(null);
+    setResponseMode('自动选择事实快答或深度分析');
     setErrorMessage(null);
     setStatus('idle');
   };
@@ -440,7 +469,7 @@ function AIWorkspace() {
       }}
     >
       {/* 顶部固定标题栏 (Pinned Header，绝不随滚动消失) */}
-      <div style={{ flexShrink: 0, borderBottom: '1px solid var(--line-dark)', padding: '14px 0', background: 'var(--bg-secondary)', backdropFilter: 'none', zIndex: 10 }}>
+      <div style={{ flexShrink: 0, borderBottom: '1px solid var(--line-dark)', padding: '14px 0', background: 'rgba(16, 19, 24, 0.28)', WebkitBackdropFilter: 'var(--glass-filter)', backdropFilter: 'var(--glass-filter)', zIndex: 10 }}>
         <div className="container" style={{ maxWidth: '880px', width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ fontSize: 'clamp(20px, 3.5vw, 26px)', fontWeight: 800, margin: 0, lineHeight: 1.2 }}>
@@ -463,7 +492,7 @@ function AIWorkspace() {
       </div>
 
       {/* 状态与保存提示条 (Slim Responsive Status Bar) */}
-      <div style={{ flexShrink: 0, padding: '4px 0', borderBottom: '1px solid rgba(0,0,0,0.04)', background: 'var(--bg-primary)' }}>
+      <div style={{ flexShrink: 0, padding: '5px 0', borderBottom: '1px solid var(--line-dark)', background: 'rgba(16, 19, 24, 0.34)', WebkitBackdropFilter: 'var(--glass-filter)', backdropFilter: 'var(--glass-filter)' }}>
         <div className="container" style={{ maxWidth: '880px', width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
           <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
             <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: isGenerating ? 'var(--accent-red)' : 'var(--status-good, #28764e)' }} />
@@ -530,15 +559,16 @@ function AIWorkspace() {
                   style={{
                     width: '100%',
                     maxWidth: '100%',
-                    background: 'rgba(255, 45, 32, 0.05)',
-                    border: '1px solid rgba(255, 45, 32, 0.25)',
+                    background: 'rgba(225, 6, 0, 0.08)',
+                    border: '1px solid rgba(225, 6, 0, 0.28)',
+                    backdropFilter: 'var(--glass-filter)',
                     borderRadius: '16px',
                     padding: '14px 18px',
                     marginBottom: '10px'
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <span style={{ fontWeight: 800, fontSize: '15px', color: 'var(--accent-red)' }}>
+                    <span style={{ fontWeight: 800, fontSize: '15px', color: 'var(--admin-accent, #ff8a82)' }}>
                       {m.factCard.title}
                     </span>
                     {m.factCard.badge && (
@@ -566,13 +596,15 @@ function AIWorkspace() {
                     alignSelf: m.role === 'user' ? 'flex-end' : 'flex-start',
                     padding: m.role === 'user' ? '12px 18px' : '16px 20px',
                     borderRadius: m.role === 'user' ? '20px 20px 4px 20px' : '20px 20px 20px 4px',
-                    background: m.role === 'user' ? 'var(--accent-red)' : 'var(--bg-secondary)',
+                    background: m.role === 'user' ? 'var(--accent-red)' : 'rgba(16, 19, 24, 0.24)',
                     color: m.role === 'user' ? '#ffffff' : 'var(--text-primary)',
                     border: m.role === 'user' ? 'none' : '1px solid var(--line-dark)',
+                    WebkitBackdropFilter: m.role === 'user' ? 'none' : 'var(--glass-filter)',
+                    backdropFilter: m.role === 'user' ? 'none' : 'var(--glass-filter)',
                     lineHeight: 1.65,
                     fontSize: '15px',
                     wordBreak: 'break-word',
-                    boxShadow: m.role === 'user' ? 'none' : '0 2px 12px rgba(23, 25, 29, 0.03)'
+                    boxShadow: m.role === 'user' ? 'none' : 'var(--glass-shadow)'
                   }}
                 >
                   {m.role === 'user' ? (
@@ -584,16 +616,26 @@ function AIWorkspace() {
               )}
 
               {m.sources && m.sources.length > 0 && (
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px', maxWidth: '100%', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
-                  <span style={{ fontWeight: 700 }}>数据溯源:</span>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '8px', maxWidth: '100%', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                  <span style={{ fontWeight: 700 }}>参考来源:</span>
                   {m.sources.map((s, sIdx) => (
-                    <span key={sIdx} style={{ background: 'rgba(255,255,255,0.06)', padding: '2px 8px', borderRadius: '4px' }}>
+                    <span key={sIdx} className="ai-source-chip">
                       {s.url ? (
-                        <a href={s.url} target="_blank" rel="noreferrer" style={{ color: 'var(--accent-cyan)' }}>{s.name}</a>
+                        <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name} ↗</a>
                       ) : s.name}
                     </span>
                   ))}
                 </div>
+              )}
+
+              {m.role === 'assistant' && m.content && m.status !== 'error' && (
+                <button
+                  type="button"
+                  className="ai-copy-btn"
+                  onClick={() => void handleCopy(m.id, m.content)}
+                >
+                  {copiedId === m.id ? '已复制 ✓' : '复制回答'}
+                </button>
               )}
             </div>
           ))}
@@ -606,15 +648,16 @@ function AIWorkspace() {
                   style={{
                     width: '100%',
                     maxWidth: '100%',
-                    background: 'rgba(255, 45, 32, 0.05)',
-                    border: '1px solid rgba(255, 45, 32, 0.25)',
+                    background: 'rgba(225, 6, 0, 0.08)',
+                    border: '1px solid rgba(225, 6, 0, 0.28)',
+                    backdropFilter: 'var(--glass-filter)',
                     borderRadius: '16px',
                     padding: '14px 18px',
                     marginBottom: '10px'
                   }}
                 >
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
-                    <span style={{ fontWeight: 800, fontSize: '15px', color: 'var(--accent-red)' }}>
+                    <span style={{ fontWeight: 800, fontSize: '15px', color: 'var(--admin-accent, #ff8a82)' }}>
                       {streamingFactCard.title}
                     </span>
                     {streamingFactCard.badge && (
@@ -639,30 +682,36 @@ function AIWorkspace() {
                   width: '100%',
                   padding: '16px 20px',
                   borderRadius: '20px 20px 20px 4px',
-                  background: 'var(--bg-secondary)',
+                  background: 'rgba(16, 19, 24, 0.24)',
                   border: '1px solid var(--line-dark)',
+                  WebkitBackdropFilter: 'var(--glass-filter)',
+                  backdropFilter: 'var(--glass-filter)',
                   lineHeight: 1.65,
                   fontSize: '15px',
                   wordBreak: 'break-word',
-                  boxShadow: '0 2px 12px rgba(23, 25, 29, 0.03)'
+                  boxShadow: 'var(--glass-shadow)'
                 }}
               >
                 {streamingContent ? (
                   <MarkdownRenderer content={streamingContent} />
                 ) : (
-                  <span style={{ color: 'var(--text-muted)' }}>
-                    正在核对资料并准备回答…
+                  <span style={{ color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '8px' }}>
+                    <span className="ai-pulse-dot" style={{ background: 'var(--accent-red)' }} />
+                    <span>
+                      {streamingStage}
+                      {retrievalTimeMs !== null ? ` (${(retrievalTimeMs / 1000).toFixed(1)}s)` : ''}
+                    </span>
                   </span>
                 )}
               </div>
 
               {streamingSources.length > 0 && (
-                <div style={{ fontSize: '11px', color: 'var(--text-muted)', marginTop: '6px', display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
-                  <span style={{ fontWeight: 700 }}>数据溯源:</span>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)', marginTop: '8px', display: 'flex', flexWrap: 'wrap', gap: '6px', alignItems: 'center' }}>
+                  <span style={{ fontWeight: 700 }}>参考来源:</span>
                   {streamingSources.map((s, sIdx) => (
-                    <span key={sIdx} style={{ background: 'rgba(255,255,255,0.06)', padding: '2px 8px', borderRadius: '4px' }}>
+                    <span key={sIdx} className="ai-source-chip">
                       {s.url ? (
-                        <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--accent-cyan)' }}>{s.name} ↗</a>
+                        <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name} ↗</a>
                       ) : s.name}
                     </span>
                   ))}
@@ -729,7 +778,7 @@ function AIWorkspace() {
                   isComposingRef.current = false;
                 }}
                 onKeyDown={handleKeyDown}
-                placeholder="向 tikeai 提问 F1 赛程、积分或规则..."
+                placeholder="向 tikeai 提问（F1 / 实时搜索）..."
                 disabled={isGenerating || history.saving}
                 style={{
                   flex: 1,
@@ -739,7 +788,7 @@ function AIWorkspace() {
                   fontSize: '15px',
                   color: 'var(--text-primary)',
                   resize: 'none',
-                  minHeight: '24px',
+                  minHeight: '26px',
                   maxHeight: '160px',
                   lineHeight: 1.5,
                   padding: '4px 0',

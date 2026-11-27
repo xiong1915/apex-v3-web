@@ -92,7 +92,7 @@ html body :is(.glass-surface,.apex-card,.card-light,.card-dark,.race-cover,.tabl
 @media(prefers-reduced-transparency:reduce){html body .race-detail-info{background:#181c22;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body .race-detail-info{background:#181c22}}
 /* Keep the standings overview compact enough to retain ten desktop ranking rows. */
-@media(min-width:1100px){html body .page-standings .page-heading{padding:12px 24px;margin-bottom:12px}html body .page-standings .section-jumps{margin-bottom:12px}html body .page-standings .podium-ribbon{margin:12px 0}html body .page-standings .podium-ribbon>div{padding:12px 20px}html body .page-standings .table-section .section-head{padding:8px 16px;margin-bottom:12px}}
+@media(min-width:1100px){html body .page-standings{padding-top:16px}html body .page-standings .page-heading{padding:10px 24px;margin-bottom:10px}html body .page-standings .page-heading h1{font-size:clamp(26px,2.5vw,34px)}html body .page-standings .section-jumps{margin-bottom:10px}html body .page-standings .podium-ribbon{margin:10px 0}html body .page-standings .podium-ribbon>div{padding:10px 18px}html body .page-standings .table-section .section-head{padding:6px 16px;margin-bottom:8px}html body .page-standings .data-table td{padding-block:5px}}
 
 /* Mobile navigation is one optical sheet, with comfortable, consistent touch rows. */
 @media(max-width:1100px){

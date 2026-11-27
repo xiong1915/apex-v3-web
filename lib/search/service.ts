@@ -1,9 +1,9 @@
 // lib/search/service.ts
-// 统一搜索聚合协调器：真正的检索链路 (搜索候选 -> 相关性筛选 -> 获取原文/正文 -> 提取证据)
-// 未取得有效正文或结构化证据时，自动继续尝试备用来源，绝不提前宣布成功截断
+// 统一搜索聚合协调器：主渠道并发竞速 (Tavily / Sogou / So360 / Bing) -> 相关性筛选 -> 限时正文抓取
 
-import { SearchResponse, SearchResultItem } from './types';
+import { SearchProvider, SearchResponse, SearchResultItem } from './types';
 import { SogouSearchProvider } from './sogou';
+import { So360SearchProvider } from './so360';
 import { BingSearchProvider } from './bing';
 import { GdeltSearchProvider } from './gdelt';
 import { RssSearchProvider } from './rss';
@@ -14,117 +14,148 @@ import { defaultCache } from '../cache/memory';
 
 export class SearchService {
   private sogou = new SogouSearchProvider();
+  private so360 = new So360SearchProvider();
   private bing = new BingSearchProvider();
   private gdelt = new GdeltSearchProvider();
   private rss = new RssSearchProvider();
   private tavily = new TavilySearchProvider();
 
+  private createAbortError(): Error {
+    const err = new Error('Search aborted');
+    err.name = 'AbortError';
+    return err;
+  }
+
+  private async runProviderBatch(
+    providers: SearchProvider[],
+    query: string,
+    filterCtx: FilterContext,
+    signal?: AbortSignal
+  ): Promise<{ qualified: SearchResultItem[]; providersUsed: string[] }> {
+    const settled = await Promise.allSettled(
+      providers.map(async (provider) => {
+        const res = await provider.search(query, signal);
+        return { providerId: provider.id, res };
+      })
+    );
+
+    if (signal?.aborted) {
+      throw this.createAbortError();
+    }
+
+    const rawCandidates: SearchResultItem[] = [];
+    const providersUsed: string[] = [];
+
+    for (const entry of settled) {
+      if (entry.status !== 'fulfilled') continue;
+      const { providerId, res } = entry.value;
+      if (res.success && res.results?.length > 0) {
+        providersUsed.push(providerId);
+        rawCandidates.push(...res.results);
+      }
+    }
+
+    const qualified = filterAndRankCandidates(rawCandidates, filterCtx);
+    return { qualified, providersUsed };
+  }
+
   async search(query: string, context?: FilterContext, signal?: AbortSignal): Promise<SearchResponse> {
+    if (signal?.aborted) {
+      throw this.createAbortError();
+    }
+
     const cleanQ = (query || '').trim();
     if (!cleanQ) {
       return { success: false, results: [], provider: 'none', reason: 'empty_query' };
     }
 
     const filterCtx: FilterContext = context || { query: cleanQ };
-    const cacheKey = `search:${cleanQ.toLowerCase()}:${filterCtx.isOfficialOnly ? 'off' : 'all'}:${filterCtx.season || ''}:${filterCtx.round || ''}:${filterCtx.meetingName || ''}`;
+    const cacheKey = `search:v2:${cleanQ.toLowerCase()}:${filterCtx.isOfficialOnly ? 'off' : 'all'}:${filterCtx.season || ''}:${filterCtx.round || ''}:${filterCtx.meetingName || ''}:${filterCtx.query.toLowerCase()}`;
     const cached = await defaultCache.get<SearchResponse>(cacheKey);
     if (cached) return cached;
 
-    const providers = [
+    // 第一波：快速网页引擎并发搜索 (~1-3.5s)
+    const primaryProviders: SearchProvider[] = [
       ...(process.env.TAVILY_API_KEY ? [this.tavily] : []),
       this.sogou,
-      this.bing,
-      this.gdelt,
-      this.rss
+      this.so360,
+      this.bing
     ];
 
-    let fallbackEnrichedResults: SearchResultItem[] = [];
-    let fallbackProviderId = 'none';
+    let { qualified, providersUsed } = await this.runProviderBatch(primaryProviders, cleanQ, filterCtx, signal);
 
-    for (const provider of providers) {
-      signal?.throwIfAborted();
-      try {
-        const rawRes = await provider.search(cleanQ, signal);
-        if (!rawRes.success || !rawRes.results || rawRes.results.length === 0) {
-          continue; // 当前渠道无结果，尝试下一个备用渠道
-        }
+    // 第二波：仅当主网页搜索全部未命中合格候选时，并发触发国际新闻/RSS兜底
+    if (qualified.length === 0) {
+      const secondaryProviders: SearchProvider[] = [this.gdelt, this.rss];
+      const fallback = await this.runProviderBatch(secondaryProviders, cleanQ, filterCtx, signal);
+      qualified = fallback.qualified;
+      providersUsed = fallback.providersUsed;
+    }
 
-        // 执行严格的主题、运动、分站及安全性相关性筛选
-        const qualified = filterAndRankCandidates(rawRes.results, filterCtx);
-        if (qualified.length === 0) {
-          // 当前渠道的结果全部为无关/垃圾内容，严禁提前截断，继续尝试下一个备用渠道！
-          continue;
-        }
+    if (qualified.length === 0) {
+      return {
+        success: false,
+        results: [],
+        provider: 'none',
+        reason: 'all_sources_exhausted'
+      };
+    }
 
-        // 对筛选出的最相关前 3 篇核心候选尝试获取原文正文（带超时与体积限制）
-        const topCandidates = qualified.slice(0, 3);
-        const enrichedResults: SearchResultItem[] = await Promise.all(
-          topCandidates.map(async (item) => {
-            if (!item.url || !item.url.startsWith('http')) return item;
+    // 对前 3 篇最相关结果并发限时正文抓取 (2.5s 内尽力提取原文/表格，超时则保留精准摘要)
+    const topCandidates = qualified.slice(0, 3);
+    const enrichedResults: SearchResultItem[] = await Promise.all(
+      topCandidates.map(async (item) => {
+        if (!item.url || !item.url.startsWith('http')) return { ...item, hasFullText: false };
 
-            try {
-              const fetched = await fetchArticleContent(item.url, { timeoutMs: 4000, signal });
-              if (fetched.success && fetched.content && fetched.content.length > 40) {
-                return {
-                  ...item,
-                  url: fetched.url, isOfficial: fetched.isOfficial, sourceType: fetched.sourceType,
-                  snippet: fetched.content.slice(0,400),
-                  content: fetched.content,
-                  hasFullText: true,
-                  title: fetched.title || item.title
-                };
-              }
-            } catch (_) {}
-
+        try {
+          const fetched = await fetchArticleContent(item.url, { timeoutMs: 2500, signal });
+          if (fetched.success && fetched.content && fetched.content.length > 40) {
             return {
               ...item,
-              hasFullText: false
+              url: fetched.url,
+              isOfficial: fetched.isOfficial,
+              sourceType: fetched.sourceType,
+              snippet: item.snippet?.includes('[即时')
+                ? `${item.snippet}\n${fetched.content.slice(0, 300)}`
+                : fetched.content.slice(0, 400),
+              content: fetched.content,
+              hasFullText: true,
+              title: fetched.title || item.title
             };
-          })
-        );
+          }
+        } catch {}
 
-        // 核心质量准则：检查是否至少取得 1 篇有效正文
-        const revalidated = filterAndRankCandidates(enrichedResults.map(r => ({ ...r, snippet: `${r.snippet}\n${r.content || ''}` })), filterCtx);
-        const hasAnyFullText = revalidated.some(r => r.hasFullText);
+        return { ...item, hasFullText: false };
+      })
+    );
 
-        if (hasAnyFullText) {
-          const finalResponse: SearchResponse = {
-            success: true,
-            results: revalidated,
-            provider: provider.id
-          };
-          await defaultCache.set(cacheKey, finalResponse, 300);
-          return finalResponse;
-        }
-
-        // 若当前渠道未取得有效正文，暂存候选作为备胎，但继续尝试下一个渠道！
-        if (fallbackEnrichedResults.length === 0) {
-          fallbackEnrichedResults = revalidated;
-          fallbackProviderId = provider.id;
-        }
-      } catch (err: any) {
-        // 出错时继续 fallback 到下一个提供者
-        continue;
-      }
+    if (signal?.aborted) {
+      throw this.createAbortError();
     }
 
-    // 所有渠道穷尽后，若有筛选出的候选摘要，降级返回但标注未取得全文
-    if (fallbackEnrichedResults.length > 0) {
-      const degradedResponse: SearchResponse = {
-        success: true,
-        results: fallbackEnrichedResults,
-        provider: fallbackProviderId
-      };
-      await defaultCache.set(cacheKey, degradedResponse, 120);
-      return degradedResponse;
-    }
+    // 保留全部合格结果（优先已取正文或高分摘要）
+    const ranked = filterAndRankCandidates(
+      enrichedResults.map(r => ({
+        ...r,
+        snippet: r.hasFullText && r.content ? `${r.snippet}\n${r.content.slice(0, 600)}` : r.snippet
+      })),
+      filterCtx
+    );
 
-    return {
-      success: false,
-      results: [],
-      provider: 'none',
-      reason: 'all_sources_exhausted'
+    const finalResults = (ranked.length > 0 ? ranked : enrichedResults).map(item => {
+      const original = enrichedResults.find(e => e.url === item.url);
+      return original?.hasFullText ? { ...item, content: original.content, hasFullText: true } : { ...item, hasFullText: false };
+    });
+
+    const hasAnyFullText = finalResults.some(r => r.hasFullText);
+    const response: SearchResponse = {
+      success: true,
+      results: finalResults,
+      provider: providersUsed.join('+') || 'web'
     };
+
+    await defaultCache.set(cacheKey, response, hasAnyFullText ? 300 : 180);
+    return response;
   }
 }
 

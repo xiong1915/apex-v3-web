@@ -2,6 +2,7 @@
 import {teamStyle} from '@/lib/ui/team-colors';
 
 import { useId, useState } from 'react';
+import { flushSync } from 'react-dom';
 import Link from 'next/link';
 import { standingRatio } from '@/lib/ui/motion-policy';
 
@@ -17,7 +18,7 @@ export function ChampionshipBattle({ drivers, teams }: { drivers: BattleEntry[];
           if (!['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
           event.preventDefault();
           const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - tab;
-          setTab(next);
+          flushSync(() => setTab(next));
           document.getElementById(`${id}-tab-${next}`)?.focus();
         }}>{label}<span aria-hidden="true">0{index + 1}</span></button>)}
     </div>
