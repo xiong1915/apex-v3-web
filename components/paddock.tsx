@@ -3,17 +3,16 @@
 import {useEffect,useRef,useState, type CSSProperties} from 'react';
 import Link from 'next/link';
 import {fetchAccountProfile, type UserProfile} from '@/lib/profile/client';
-import type {ConstructorStanding, DriverStanding, DetailedRaceResultItem} from '@/lib/f1/types';
-import {selectFavoriteTeams} from '@/lib/profile/paddock';
+import {selectFavoriteTeams, type PaddockTeam, type PaddockDriver, type PaddockResult} from '@/lib/profile/paddock';
 import {F1_TEAMS_2026} from '@/lib/f1/teams-metadata';
 import styles from './paddock.module.css';
 import { PersistentDetails } from '@/components/persistent-details';
 
-function scopeLabel(row?: ConstructorStanding | DriverStanding) {
+function scopeLabel(row?: PaddockTeam | PaddockDriver) {
  return row?.officialRound?`截止第 ${row.officialRound} 站${row.snapshotSession==='sprint'?'冲刺赛':row.snapshotSession==='race'?'正赛':' · 场次待核实'}`:'截止范围待核实';
 }
 
-export function Paddock({teams,drivers,recent,recentRound,note}:{teams:ConstructorStanding[];drivers:DriverStanding[];recent:DetailedRaceResultItem[];recentRound?:number;note:string}) {
+export function Paddock({teams,drivers,recent,recentRound,note}:{teams:PaddockTeam[];drivers:PaddockDriver[];recent:PaddockResult[];recentRound?:number;note:string}) {
  const [state,setState]=useState<{loading:boolean;profile:UserProfile|null;error?:string}>({loading:true,profile:null});
  const revision=useRef(0);
  const load=async()=>{const current=++revision.current;setState({loading:true,profile:null});const result=await fetchAccountProfile();if(current===revision.current)setState({loading:false,profile:result.profile,error:result.error});};
