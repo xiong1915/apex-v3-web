@@ -515,7 +515,7 @@ function AIWorkspace() {
                 {PROMPT_SUGGESTIONS.map((s, idx) => (
                   <button
                     key={idx}
-                    disabled={authChecking}
+                    disabled={authChecking || history.opening}
                     onClick={() => sendMessage(s)}
                     style={{
                       background: 'rgba(255,255,255,0.06)',
@@ -770,7 +770,7 @@ function AIWorkspace() {
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="问我赛程、积分或比赛策略…"
-                disabled={authChecking || isGenerating || history.saving}
+                disabled={authChecking || history.opening || isGenerating || history.saving}
                 style={{
                   flex: 1,
                   background: 'transparent',
@@ -797,7 +797,7 @@ function AIWorkspace() {
                   variant="primary"
                   size="md"
                   onClick={() => sendMessage()}
-                  disabled={authChecking || !input.trim() || history.saving}
+                  disabled={authChecking || history.opening || !input.trim() || history.saving}
                   style={{ flexShrink: 0, alignSelf: 'flex-end', minHeight: '38px', padding: '8px 18px', opacity: !input.trim() ? 0.5 : 1, cursor: !input.trim() ? 'not-allowed' : 'pointer' }}
                 >
                   发送

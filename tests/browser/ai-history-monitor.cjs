@@ -70,7 +70,10 @@ async function fixtures(context, owner = 'test-owner') {
   await page.getByText('本地验收：轮胎策略需要结合赛道。',{exact:true}).waitFor();
   assert.equal(typeof releaseInitialHistory, 'function');
   await page.getByRole('button',{name:/如何理解轮胎策略？.*条/}).waitFor();
-  releaseInitialHistory(); await saved();
+  await page.locator('.ai-chat-header').getByRole('button', { name: '新建对话' }).click();
+  await page.getByRole('heading', { name: '今天想了解哪场比赛？' }).waitFor();
+  releaseInitialHistory();
+  await page.waitForFunction(() => !document.querySelector('.history-footer button').disabled);
   await page.getByRole('button',{name:/如何理解轮胎策略？.*条/}).waitFor();
   assert.equal(chatStartedBeforeDraft,true,'AI request must start before slow draft save completes');
   draftDelay=0;
