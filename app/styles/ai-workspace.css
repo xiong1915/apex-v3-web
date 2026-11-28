@@ -149,13 +149,6 @@ html body .ai-chat-console > .ai-chat-header {
 .ai-workspace .history-item-actions button:hover { background: #293646 !important; }
 .history-footer { padding-top: 10px; }
 .history-footer p { margin-top: 6px; font-size: 11px; }
-.ai-chat-console.ai-chat-start { overflow-y: auto !important; }
-.ai-chat-start .ai-message-stream {
-  flex: 0 0 auto !important;
-  overflow: visible !important;
-  padding: clamp(28px, 8vh, 88px) 0 12px !important;
-}
-.ai-chat-start .ai-chat-composer { border-top: 0 !important; background: transparent !important; }
 .ai-workspace .ai-chat-console .ai-welcome {
   margin: 0 !important;
   text-align: left;
@@ -184,7 +177,6 @@ html body .ai-chat-console > .ai-chat-header {
   .ai-chat-status > .container,
   .ai-message-stream > .container,
   .ai-chat-composer > .container { padding-inline: 16px; }
-  .ai-chat-start .ai-message-stream { padding-top: 24px !important; }
   .ai-prompt-grid { grid-template-columns: minmax(0, 1fr); }
   .ai-workspace .history-item-actions button { min-height: 44px; }
 }

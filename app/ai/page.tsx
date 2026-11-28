@@ -213,7 +213,7 @@ function AIWorkspace() {
   // 发送消息
   const sendMessage = useCallback(async (textToSend?: string, retry = false) => {
     const q = (textToSend !== undefined ? textToSend : input).trim();
-    if (!q || submissionLockRef.current || history.isBusy() || status === 'submitting' || status === 'streaming' || history.saving || history.loading) return;
+    if (authChecking || !accountId || !q || submissionLockRef.current || history.isBusy() || status === 'submitting' || status === 'streaming' || history.saving) return;
     if (q.length > 1000) { setErrorMessage('每次提问最多 1000 字，请缩短后发送'); return; }
     if (messages.length >= 98) { setErrorMessage('这段对话已达到 100 条消息上限，请新建对话继续'); return; }
 
@@ -365,7 +365,7 @@ function AIWorkspace() {
       submissionLockRef.current = false;
       if (abortControllerRef.current === controller) abortControllerRef.current = null;
     }
-  }, [input, messages, status, accountId, history.save, history.saving, history.loading, history.isBusy]);
+  }, [input, messages, status, authChecking, accountId, history.save, history.saving, history.isBusy]);
 
   useEffect(() => { initialPromptHandledRef.current = false; }, [queryQuestion]);
 
@@ -384,7 +384,7 @@ function AIWorkspace() {
 
   // Explicit questions submitted from the home composer keep their send-once behavior.
   useEffect(() => {
-    if (draftQuestion || authChecking || !history.ready || history.loading || history.saving || initialPromptHandledRef.current || submissionLockRef.current) return;
+    if (draftQuestion || authChecking || !accountId || history.saving || history.isBusy() || initialPromptHandledRef.current || submissionLockRef.current) return;
     const url = new URL(window.location.href);
     let storedPrompt = '';
     try { storedPrompt = sessionStorage.getItem('apex_ai_prompt') || ''; } catch {}
@@ -396,7 +396,7 @@ function AIWorkspace() {
     window.history.replaceState(window.history.state, '', url.pathname + url.search + url.hash);
     setInput(prompt);
     void sendMessage(prompt);
-  }, [sendMessage, queryQuestion, draftQuestion, authChecking, history.ready, history.loading, history.saving]);
+  }, [sendMessage, queryQuestion, draftQuestion, authChecking, accountId, history.saving, history.isBusy]);
 
   // 恢复失败前提问内容至输入框
   const handleRestoreInput = () => {
@@ -442,23 +442,12 @@ function AIWorkspace() {
     setStatus('idle');
   };
 
-  if (authError) return <div className="page-shell container" role="alert"><p>{authError}</p><button className="btn-primary" onClick={() => window.location.reload()}>重试连接</button></div>;
-
-  if (authChecking) {
-    return (
-      <section className="ai-entry-skeleton container" aria-busy="true" aria-label="AI 对话准备中">
-        <div className="ai-entry-heading"><span className="eyebrow">AI 赛事助手</span><h1>想了解哪一场比赛？</h1><p>赛程、积分与规则，从一个问题开始。</p></div>
-        <div className="ai-example-grid" aria-hidden="true">{['下一节比赛什么时候开始？','车手积分榜前三名是谁？','解释本赛季的积分规则'].map(question=><div key={question}>{question}<span>↗</span></div>)}</div>
-        <div className="ai-skeleton-composer"><label htmlFor="ai-pending-input">你的问题</label><textarea id="ai-pending-input" placeholder="正在准备对话…" disabled rows={2}/><span role="status">正在确认登录状态，准备 AI 对话…</span></div>
-      </section>
-    );
-  }
 
   return (
     <div className="ai-workspace">
-    <ConversationSidebar history={history} disabled={isGenerating} open={historyOpen} onClose={closeHistory}/>
+    <ConversationSidebar history={authChecking ? { ...history, items: [], activeId: null, loading: true } : history} disabled={authChecking || isGenerating} open={historyOpen} onClose={closeHistory}/>
     <div
-      className={`ai-chat-console${messages.length === 0 && !isGenerating ? ' ai-chat-start' : ''}`}
+      className="ai-chat-console"
       style={{
         height: 'calc(100dvh - var(--nav-height))',
         maxHeight: 'calc(100dvh - var(--nav-height))',
@@ -479,7 +468,7 @@ function AIWorkspace() {
 
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <button className="btn-secondary history-toggle" aria-controls="conversation-history" aria-expanded={historyOpen} onClick={() => setHistoryOpen(true)}>历史对话</button>
-            {messages.length > 0 && (
+            {!authChecking && messages.length > 0 && (
               <GlassButton variant="ghost" size="sm" onClick={handleClear} disabled={isGenerating || history.saving}>
                 新建对话
               </GlassButton>
@@ -498,7 +487,7 @@ function AIWorkspace() {
             <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: isGenerating ? 'var(--accent-red)' : 'var(--status-good, #28764e)' }} />
             <span className="ai-response-mode">{responseMode}</span>
           </div>
-          <div className="history-save-status" role="status" style={{ padding: '2px 0' }}>{history.loading ? '正在读取历史对话，问题可以先编辑…' : history.error ? <><span>{history.error}</span>{history.saveError && <><button onClick={() => void history.save(messages)} disabled={history.saving || isGenerating}>重试保存</button><button onClick={history.saveAsNew} disabled={history.saving || isGenerating}>另存为新对话</button><button onClick={history.downloadDraft}>下载未保存草稿</button></>}</> : history.saving ? '正在保存到云端…' : history.activeId && !history.hasUnsaved ? '已保存到云端 · AI 参考最近的对话上下文' : messages.length ? '当前内容待保存到云端' : '提问后自动保存到账号历史'}</div>
+          <div className="history-save-status" role={authError ? 'alert' : 'status'} style={{ padding: '2px 0' }}>{authError ? <><span>{authError}</span><button type="button" onClick={() => window.location.reload()}>重试连接</button></> : authChecking ? '正在确认登录状态…' : history.loading ? '正在读取历史对话…' : history.error ? <><span>{history.error}</span>{history.saveError && <><button onClick={() => void history.save(messages)} disabled={history.saving || isGenerating}>重试保存</button><button onClick={history.saveAsNew} disabled={history.saving || isGenerating}>另存为新对话</button><button onClick={history.downloadDraft}>下载未保存草稿</button></>}</> : history.saving ? '正在保存到云端…' : history.activeId && !history.hasUnsaved ? '已保存到云端 · AI 参考最近的对话上下文' : messages.length ? '当前内容待保存到云端' : '提问后自动保存到账号历史'}</div>
         </div>
       </div>
 
@@ -508,13 +497,14 @@ function AIWorkspace() {
         onScroll={handleContainerScroll}
         style={{
           flex: 1,
+          minHeight: 0,
           overflowY: 'auto',
           padding: '24px 0',
           overscrollBehavior: 'contain'
         }}
       >
         <div className="container" style={{ maxWidth: '880px', width: '100%', display: 'flex', flexDirection: 'column', gap: '20px' }}>
-          {messages.length === 0 && !isGenerating && (
+          {(authChecking || (messages.length === 0 && !isGenerating)) && (
             <div className="ai-welcome">
 
               <h2>今天想了解哪场比赛？</h2>
@@ -525,6 +515,7 @@ function AIWorkspace() {
                 {PROMPT_SUGGESTIONS.map((s, idx) => (
                   <button
                     key={idx}
+                    disabled={authChecking || history.opening}
                     onClick={() => sendMessage(s)}
                     style={{
                       background: 'rgba(255,255,255,0.06)',
@@ -544,7 +535,7 @@ function AIWorkspace() {
             </div>
           )}
 
-          {messages.map((m) => (
+          {!authChecking && messages.map((m) => (
             <div
               key={m.id}
               style={{
@@ -641,7 +632,7 @@ function AIWorkspace() {
           ))}
 
           {/* 流式生成中的气泡 */}
-          {isGenerating && (
+          {!authChecking && isGenerating && (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-start' }}>
               {streamingFactCard && (
                 <div
@@ -721,7 +712,7 @@ function AIWorkspace() {
           )}
 
           {/* 异常提示与重试 */}
-          {errorMessage && (
+          {!authChecking && errorMessage && (
             <div
               style={{
                 padding: '14px 18px',
@@ -762,7 +753,7 @@ function AIWorkspace() {
               <textarea aria-label="向 tikeai 提问" name="message"
                 ref={textareaRef}
                 rows={1}
-                value={input}
+                value={authChecking ? '' : input}
                 onChange={e => {
                   setInput(e.target.value);
                   if (status === 'completed' || status === 'idle') {
@@ -779,7 +770,7 @@ function AIWorkspace() {
                 }}
                 onKeyDown={handleKeyDown}
                 placeholder="问我赛程、积分或比赛策略…"
-                disabled={isGenerating || history.saving}
+                disabled={authChecking || history.opening || isGenerating || history.saving}
                 style={{
                   flex: 1,
                   background: 'transparent',
@@ -797,7 +788,7 @@ function AIWorkspace() {
                 }}
               />
 
-              {isGenerating ? (
+              {!authChecking && isGenerating ? (
                 <GlassButton variant="danger" size="md" onClick={handleStop} style={{ flexShrink: 0, alignSelf: 'flex-end', minHeight: '38px', padding: '8px 18px' }}>
                   停止
                 </GlassButton>
@@ -806,7 +797,7 @@ function AIWorkspace() {
                   variant="primary"
                   size="md"
                   onClick={() => sendMessage()}
-                  disabled={!input.trim() || history.saving || history.loading}
+                  disabled={authChecking || history.opening || !input.trim() || history.saving}
                   style={{ flexShrink: 0, alignSelf: 'flex-end', minHeight: '38px', padding: '8px 18px', opacity: !input.trim() ? 0.5 : 1, cursor: !input.trim() ? 'not-allowed' : 'pointer' }}
                 >
                   发送

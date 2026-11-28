@@ -7,9 +7,9 @@ if(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base))throw Error('Localho
  const context=await b.newContext({viewport:{width:1440,height:1000}});const p=await context.newPage();
  await context.route('**/api/auth/session',async route=>{await new Promise(resolve=>setTimeout(resolve,2500));await route.fulfill({json:{user:null,session:null}});});
  await p.goto(base+'/ai',{waitUntil:'domcontentloaded'});
- await p.getByRole('heading',{name:'想了解哪一场比赛？'}).waitFor({timeout:1000});
- assert.equal(await p.getByLabel('你的问题',{exact:true}).isDisabled(),true);
- assert.equal(await p.locator('.ai-example-grid>div').count(),3);
+ await p.getByRole('heading',{name:'AI 赛事助手'}).waitFor({timeout:1000});
+ assert.equal(await p.getByLabel('向 tikeai 提问',{exact:true}).isDisabled(),true);
+ const composer = await p.locator('.ai-chat-composer').boundingBox(); assert.ok(composer.y + composer.height >= 990, 'pending composer stays at the bottom');
  await p.waitForURL('**/login?**');
  await p.goto(base+'/drivers');const cards=p.locator('.driver-tile');
  if(await cards.count()){assert.ok(await cards.first().getAttribute('style').then(style=>style.includes('--team-color')));}

@@ -28,12 +28,16 @@ export function useConversationHistory(enabled: boolean, messages: ChatTurn[], s
  const [items, setItems] = useState<ConversationSummary[]>([]);
  const [activeId, setActiveId] = useState<string | null>(null);
  const [loading, setLoading] = useState(false);
+ const [opening, setOpening] = useState(false);
+ const [itemsOwner, setItemsOwner] = useState(owner);
+ const listRevision = useRef(0);
  const [ready, setReady] = useState(false);
  const [saving, setSaving] = useState(false);
  const [error, setError] = useState<string | null>(null);
  const [saveError, setSaveError] = useState<string | null>(null);
  const fingerprint = useMemo(() => chatFingerprint(messages), [messages]);
  const active = useRef<Conversation | null>(null);
+ const summariesDuringRead = useRef<Map<string, ConversationSummary> | null>(null);
  const saved = useRef('[]');
  const draftId = useRef<string | null>(null);
  const contextVersion = useRef(0);
@@ -45,18 +49,32 @@ export function useConversationHistory(enabled: boolean, messages: ChatTurn[], s
  const remember = useCallback((c: Conversation) => {
   active.current = c; saved.current = chatFingerprint(c.messages); setActiveId(c.id);
   const { messages: turns, ...rest } = c;
+  summariesDuringRead.current?.set(c.id, { ...rest, messageCount: turns.length });
   setItems(prev => [{ ...rest, messageCount: turns.length }, ...prev.filter(item => item.id !== c.id)].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
  }, []);
  const refresh = useCallback(async () => {
-  const version = contextVersion.current;
+  const revision = ++listRevision.current;
+  const acknowledged = new Map<string, ConversationSummary>();
+  summariesDuringRead.current = acknowledged;
   setLoading(true);
-  try { const data = await requestForOwner(''); if (version !== contextVersion.current) return; setItems(data.conversations); setError(null); }
-  catch (e) { if (version === contextVersion.current) setError(e instanceof Error ? e.message : '历史列表加载失败'); }
-  finally { if (version === contextVersion.current) { setLoading(false); setReady(true); } }
- }, [requestForOwner]);
+  try {
+   const data = await requestForOwner('');
+   if (revision !== listRevision.current || currentOwner.current !== owner) return;
+   const summaries: ConversationSummary[] = data.conversations;
+   const merged = new Map(summaries.map(item => [item.id, item]));
+   for (const entry of acknowledged.values()) {
+    const remote = merged.get(entry.id);
+    if (!remote || remote.revision < entry.revision) merged.set(entry.id, entry);
+   }
+   setItems([...merged.values()].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)));
+   setError(null);
+  }
+  catch (e) { if (revision === listRevision.current && currentOwner.current === owner) setError(e instanceof Error ? e.message : '历史列表加载失败'); }
+  finally { if (revision === listRevision.current && currentOwner.current === owner) { summariesDuringRead.current = null; setLoading(false); setReady(true); } }
+ }, [requestForOwner, owner]);
  useEffect(() => {
   contextVersion.current++; saveSequence.current++; active.current = null; saved.current = '[]'; draftId.current = null;
-  setItems([]); setActiveId(null); setReady(false); setError(null); setSaveError(null);
+  listRevision.current++; summariesDuringRead.current = null; setLoading(false); setItemsOwner(owner); setItems([]); setActiveId(null); setReady(false); setError(null); setSaveError(null);
  }, [owner]);
  useEffect(() => { if (enabled && owner) void refresh(); }, [enabled, owner, refresh]);
  const save = useCallback(async function save(turns: ChatTurn[]): Promise<boolean> {
@@ -88,10 +106,10 @@ export function useConversationHistory(enabled: boolean, messages: ChatTurn[], s
   operationLock.current = true;
   if (!(await save(messages))) { operationLock.current = false; return; }
   contextVersion.current++;
-  setLoading(true);
+  setOpening(true);
   try { const data = await requestForOwner('?id=' + id); if (!enabledRef.current) return; remember(data.conversation); setMessages(data.conversation.messages); setError(null); }
   catch (e) { setError(e instanceof Error ? e.message : '打开对话失败'); }
-  finally { setLoading(false); operationLock.current = false; }
+  finally { setOpening(false); operationLock.current = false; }
  };
  const startNew = async () => {
   if (generating || generationLock?.current || saving || operationLock.current) return;
@@ -133,6 +151,7 @@ export function useConversationHistory(enabled: boolean, messages: ChatTurn[], s
   } catch (e) { setError(e instanceof Error ? e.message : '删除失败'); }
   finally { operationLock.current = false; }
  };
- return { items, activeId, ready, isBusy, loading, saving, error: saveError || error, saveError, hasUnsaved: fingerprint !== saved.current, save, refresh, select, startNew, saveAsNew, downloadDraft, rename, remove };
+ const ownsList = itemsOwner === owner;
+ return { items: ownsList ? items : [], activeId: ownsList ? activeId : null, ready: ownsList && ready, isBusy, loading: !ownsList || loading || opening, opening, saving, error: ownsList ? saveError || error : null, saveError: ownsList ? saveError : null, hasUnsaved: fingerprint !== saved.current, save, refresh, select, startNew, saveAsNew, downloadDraft, rename, remove };
 }
 export type ConversationHistory = ReturnType<typeof useConversationHistory>;
