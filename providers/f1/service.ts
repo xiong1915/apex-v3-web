@@ -307,6 +307,9 @@ export class F1Service {
     if (!force) {
       const cached = await this.cache.get<any>(key);
       if (cached) {
+        if (cached.dataCacheVersion === 1 && cached.result?.source === 'unavailable') {
+          return { ...cached.result, cacheHit: true };
+        }
         let postRace = false;
         const staleForPostRace = Boolean(cached?.result?.fetchedAt && Date.now() - Date.parse(cached.result.fetchedAt) > 90000);
         if (staleForPostRace && domain !== 'calendar' && domain !== 'seasons' && Number(season) === new Date().getUTCFullYear()) {
@@ -334,7 +337,7 @@ export class F1Service {
       const result: DataFetchResult<T> = fallback.available && fallback.data && valid(fallback.data)
         ? {data: fallback.data, source: 'lkg', fetchedAt: fallback.fetchedAt, isStale: fallback.isStale, staleReason: fallback.staleReason}
         : {data: (domain === 'lastResult' ? undefined : []) as T, source: 'unavailable', isStale: true, staleReason: 'NO_DATA'};
-      if (result.source === 'lkg') await this.cache.set(key, {dataCacheVersion: 1, result}, 300);
+      await this.cache.set(key, {dataCacheVersion: 1, result}, result.source === 'lkg' ? 300 : 60);
       return result;
     }
     const fetchedAt = new Date().toISOString();

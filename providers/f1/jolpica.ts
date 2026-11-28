@@ -43,7 +43,8 @@ async function fetchWithTimeout(url: string): Promise<any> {
   if ([502, 503, 504].includes(response.status) && !response.headers.has('Retry-After') && !signal.aborted) {
     await response.body?.cancel();
     await new Promise(resolve => setTimeout(resolve, 450 + Math.random() * 400));
-    response = await request();
+    const gatewayError = new JolpicaHttpError(response.status);
+    response = await request().catch(() => { throw gatewayError; });
   }
   if (!response.ok) {
     await response.body?.cancel();

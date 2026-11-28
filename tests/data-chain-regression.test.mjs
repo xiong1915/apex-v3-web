@@ -150,3 +150,25 @@ test('temporary upstream 502 recovers within one fetch; throttling and persisten
     }
   }
 });
+
+test('cold outage cools down routine reads without blocking an explicit refresh', async () => {
+  const { service } = create();
+  const original = globalThis.fetch;
+  let calls = 0;
+  globalThis.fetch = async () => {
+    calls++;
+    return new Response(null, { status: 502, headers: { 'Retry-After': '60' } });
+  };
+  try {
+    const first = await service.getCalendarResult('1980');
+    const second = await service.getCalendarResult('1980');
+    assert.equal(first.source, 'unavailable');
+    assert.equal(second.source, 'unavailable');
+    assert.equal(second.cacheHit, true);
+    assert.equal(calls, 1);
+    await service.getCalendarResult('1980', true);
+    assert.equal(calls, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});
