@@ -279,6 +279,10 @@
 .official{background:transparent;color:var(--text-primary);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .livePanels{background:transparent;color:var(--text-primary);border-color:var(--line-dark);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter)}
 .livePanels .panel,.livePanels .tableScroll{-webkit-backdrop-filter:none;backdrop-filter:none}
+.livePanels .tableScroll{background:#181c22}
+.official,.heading,.toolbar,.sectionHead,.provenance{background-color:rgb(16 19 24 / .74)}
+.toolbar>label{color:var(--text-secondary)}
+.roundSelectorBar select{max-width:100%}
 .livePanels>summary span,.roundSelectorBar label,.results .empty,.next p,.resultSources,.results .sectionHead>span{color:var(--text-secondary)}
 @media(prefers-reduced-transparency:reduce){.livePanels{background:#181c22;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.livePanels{background:#181c22}}

@@ -773,9 +773,6 @@
   .team-driver-link strong {
     font-size:16px
   }
-  .cover-actions>.text-link:last-child {
-    display:none
-  }
 }
 .auth-shell {
   padding:48px 24px!important;

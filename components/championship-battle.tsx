@@ -20,7 +20,7 @@ export function ChampionshipBattle({ drivers, teams }: { drivers: BattleEntry[];
           const next = event.key === 'Home' ? 0 : event.key === 'End' ? 1 : 1 - tab;
           flushSync(() => setTab(next));
           document.getElementById(`${id}-tab-${next}`)?.focus();
-        }}>{label}<span aria-hidden="true">0{index + 1}</span></button>)}
+        }}>{label}</button>)}
     </div>
     <div id={`${id}-panel`} role="tabpanel" aria-labelledby={`${id}-tab-${tab}`} tabIndex={0}>
       {entries.length === 0 ? <p className="race-empty">积分暂不可用。取得真实数据后将在这里展示。</p> : <ol className="battle-list" key={tab}>
