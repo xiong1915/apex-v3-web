@@ -12,9 +12,9 @@ const base=process.env.QA_BASE_URL||'http://127.0.0.1:3301';
    await p.waitForTimeout(300);
    const material=await p.evaluate(()=>{
     const surfaces=[...document.querySelectorAll('.glass-surface,.race-cover,.driver-tile,.team-tile,.calendar-tile,.table-panel,.race-detail-info,.page-heading')].filter(el=>el.getBoundingClientRect().height>0);
-    return surfaces.map(el=>({className:el.className,bg:getComputedStyle(el).backgroundColor,filter:getComputedStyle(el).backdropFilter,color:getComputedStyle(el).color}));
+    return surfaces.map(el=>({className:el.className,grouped:!el.matches(".content-group") && Boolean(el.closest(".content-group")) && el.matches(".page-heading,.driver-tile,.team-tile,.calendar-tile,.table-panel,.race-detail-info"),bg:getComputedStyle(el).backgroundColor,filter:getComputedStyle(el).backdropFilter,color:getComputedStyle(el).color}));
    });
-   for(const item of material){assert.equal(item.bg,'rgba(0, 0, 0, 0)',`${route} ${item.className} must not introduce colored fill`);assert.match(item.filter,/blur\(/,`${route} ${item.className} readable frost`);}
+   for(const item of material){assert.equal(item.bg,'rgba(0, 0, 0, 0)',`${route} ${item.className} must not introduce colored fill`);if(item.grouped){assert.equal(item.filter,"none",item.className);continue;}assert.match(item.filter,/blur\(/,`${route} ${item.className} readable frost`);}
    assert.equal(await p.locator('.site-header').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
    assert.equal(await p.locator('.site-footer').evaluate(el=>getComputedStyle(el).backgroundColor),'rgba(0, 0, 0, 0)');
    assert.equal(await p.locator('.home-lab-banner').count(),0);

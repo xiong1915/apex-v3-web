@@ -239,3 +239,66 @@ html body .ai-workspace .history-footer button {
   border-color: transparent !important;
   box-shadow: none !important;
 }
+
+/* Related content shares one material. Dividers mark rows and columns inside it. */
+.content-group { min-width: 0; border-radius: var(--radius-md); }
+html body .content-group > :is(.section-head,.page-heading,.season-preview,.calendar-subscription,.empty-state),
+html body .content-group :is(.profile-feature,.driver-tile,.team-tile,.calendar-tile,.system-summary,.system-details) {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 0 !important;
+}
+html body .content-group > :is(.section-head,.page-heading) { border: 0; margin-bottom: 12px; }
+html body .upcoming-group { padding: clamp(16px, 3vw, 32px); }
+html body .upcoming-group > .section-head { padding: 0; }
+html body .upcoming-group .season-preview { padding: 0; grid-template-columns: repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+html body .upcoming-group .season-preview > a { padding-block: 14px; }
+html body .archive-group { gap: 0; }
+html body .archive-group .profile-feature { min-height: 0; border: 0; }
+html body .archive-group .profile-feature h3 { margin-top: 10px; }
+html body .archive-group .profile-feature + .profile-feature { border-inline-start: 1px solid var(--line-dark); }
+html body .directory-group :is(.driver-grid,.team-grid,.calendar-grid) {
+  gap: 1px;
+  padding: 0 clamp(12px, 2vw, 24px) 12px;
+}
+html body .directory-group :is(.driver-tile,.team-tile,.calendar-tile) {
+  border: 0;
+  border-top: 1px solid var(--line-dark);
+  min-width: 0;
+}
+html body .content-group :is(.profile-feature,.driver-tile,.team-tile,.calendar-tile):hover { background: #ffffff0d !important; }
+html body .content-group :is(.profile-feature,.driver-tile,.team-tile,.calendar-tile):focus-visible { outline-offset: -3px; }
+html body .directory-group > .calendar-subscription { border-width: 1px 0 0; }
+html body .system-group .system-layout { gap: 0; }
+html body .system-group .system-note { padding: 0 24px 20px; }
+@media (max-width: 767px) {
+  html body .archive-group .profile-feature + .profile-feature {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line-dark);
+  }
+}
+@media (forced-colors: active) {
+  html body .content-group :is(.profile-feature,.driver-tile,.team-tile,.calendar-tile):hover { background: Canvas !important; }
+}
+
+html body .standings-group :is(.table-panel,.rules-note,.table-section .section-head,.podium-ribbon > div),
+html body .race-detail-cover.content-group > :is(.race-detail-info,.race-detail-map) {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 0 !important;
+}
+html body .standings-group .table-panel { border-inline: 0; }
+html body .standings-group .rules-note { margin-bottom: 0; border: 0; border-top: 1px solid var(--line-dark); }
+html body .race-detail-cover.content-group > :is(.race-detail-info,.race-detail-map) { border: 0; }
+html body .race-detail-cover.content-group { gap: 0; }
+html body .race-detail-cover.content-group > .race-detail-map { border-inline-start: 1px solid var(--line-dark); }
+@media (max-width: 767px) {
+  html body .race-detail-cover.content-group > .race-detail-map {
+    border-inline-start: 0;
+    border-top: 1px solid var(--line-dark);
+  }
+}

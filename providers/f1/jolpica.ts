@@ -24,22 +24,33 @@ import type {
 const JOLPICA_BASE = 'https://api.jolpi.ca/ergast/f1';
 const REQUEST_TIMEOUT_MS = 10000;
 
-async function fetchWithTimeout(url: string): Promise<any> {
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const res = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        'Accept': 'application/json',
-        'User-Agent': 'TIKE-V3-Engine/3.0'
-      }
-    });
-    if (!res.ok) throw new Error(`HTTP ${res.status}: ${res.statusText}`);
-    return await res.json();
-  } finally {
-    clearTimeout(timer);
+export class JolpicaHttpError extends Error {
+  constructor(readonly status: number) {
+    super('Jolpica returned HTTP ' + status);
   }
+}
+
+async function fetchWithTimeout(url: string): Promise<any> {
+  const signal = AbortSignal.timeout(REQUEST_TIMEOUT_MS);
+  const request = () => fetch(url, {
+    signal,
+    headers: {
+      'Accept': 'application/json',
+      'User-Agent': 'TIKE-V3-Engine/3.0'
+    }
+  });
+  let response = await request();
+  if ([502, 503, 504].includes(response.status) && !response.headers.has('Retry-After') && !signal.aborted) {
+    await response.body?.cancel();
+    await new Promise(resolve => setTimeout(resolve, 450 + Math.random() * 400));
+    const gatewayError = new JolpicaHttpError(response.status);
+    response = await request().catch(() => { throw gatewayError; });
+  }
+  if (!response.ok) {
+    await response.body?.cancel();
+    throw new JolpicaHttpError(response.status);
+  }
+  return response.json();
 }
 
 /**

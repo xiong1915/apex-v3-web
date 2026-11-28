@@ -41,3 +41,17 @@
 .workspace{background:transparent;color:var(--text-primary);border-color:var(--line-dark);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter)}
 .focus{background:transparent}.schedule{border-color:var(--line-dark)}.primary{background:transparent;color:var(--text-primary);border:1px solid var(--glass-edge);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 @media(prefers-reduced-transparency:reduce){.workspace{background:#181c22;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+:global(.cockpit-group) .workspace {
+  border: 0;
+  border-block: 1px solid var(--line-dark);
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:global(.cockpit-group) .focus { justify-content: flex-start; }
+:global(.cockpit-group) .primary { margin-top: 0; }
+:global(.cockpit-group) .footer { padding: 12px clamp(16px, 3vw, 28px); margin-top: 0; }
+:global(.cockpit-group) .next .status { color: #ffc0ba; }
