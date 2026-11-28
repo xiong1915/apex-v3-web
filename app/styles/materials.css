@@ -233,3 +233,28 @@ html body :is(.glass-surface,.table-panel,.admin-panel,.apex-card) :is(.eyebrow,
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
 }
+
+/* Compact, stable navigation targets on both desktop and mobile. */
+html body .nav-actions .nav-ai {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.header-optics { background-color: rgb(16 19 24 / .68); }
+html body .ai-workspace .history-footer {
+  padding: 10px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html body .ai-workspace .history-footer button {
+  width: auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}
