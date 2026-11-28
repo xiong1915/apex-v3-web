@@ -25,7 +25,7 @@ export default async function StandingsPage({
 
   return (
     <div className="page-shell page-standings">
-      <div className="container">
+      <div className="container glass-surface content-group standings-group">
         <PageHeading
           category={`${season} · 锦标赛积分`}
           title="锦标赛积分榜"

@@ -115,3 +115,38 @@ test('authenticated sync reports partial failures and forces each domain refresh
     envKeys.forEach(k=>{if(previous[k]===undefined)delete process.env[k];else process.env[k]=previous[k];});
   }
 });
+
+test('temporary upstream 502 recovers within one fetch; throttling and persistent errors stay bounded', async () => {
+  const original = globalThis.fetch;
+  const body = { MRData: { RaceTable: { Races: [{
+    season: '2026', round: '1', date: '2026-03-08', time: '04:00:00Z',
+    raceName: 'Australian Grand Prix',
+    Circuit: { circuitId: 'albert_park', Location: { locality: 'Melbourne' } }
+  }] } } };
+  for (const [statuses, expectedSource, expectedStatus] of [
+    [[502, 200], 'live', undefined],
+    [[502, 502], 'lkg', 'HTTP_502'],
+    [[429], 'lkg', 'HTTP_429']
+  ]) {
+    const { service, lkg } = create();
+    await lkg.save('calendar', calendar, 'jolpica', '2026', '2026-10-01T00:00:00Z');
+    let calls = 0;
+    globalThis.fetch = async () => {
+      const status = statuses[calls++];
+      return new Response(JSON.stringify(status === 200 ? body : { detail: 'upstream failed' }), { status });
+    };
+    try {
+      const result = await service.getCalendarResult('2026', true);
+      assert.equal(result.source, expectedSource);
+      assert.equal(calls, statuses.length);
+      if (expectedStatus) {
+        assert.equal(result.fetchedAt, '2026-10-01T00:00:00Z');
+        assert.equal((await service.getUpstreamSyncRecord()).error, 'UPSTREAM_FAILED:calendar(' + expectedStatus + ')');
+      } else {
+        assert.equal(result.data[0].round, 1);
+      }
+    } finally {
+      globalThis.fetch = original;
+    }
+  }
+});

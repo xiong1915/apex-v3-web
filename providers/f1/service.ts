@@ -7,6 +7,7 @@ import type { CacheStore } from '../../lib/storage/interfaces';
 import { defaultCache } from '../../lib/storage';
 import { LastKnownGoodStore, defaultLkgStore, FRESHNESS_THRESHOLDS } from '../../lib/storage/lkg';
 import {
+  JolpicaHttpError,
   fetchJolpicaSeasons,
   fetchJolpicaCalendar,
   fetchJolpicaDriverStandings,
@@ -280,7 +281,11 @@ export class F1Service {
     const records = await Promise.all(domains.map(domain => this.cache.get<UpstreamSyncRecord>(`${UPSTREAM_SYNC_STATUS_KEY}:${season}:${domain}`)));
     const known = records.filter((r): r is UpstreamSyncRecord => Boolean(r));
     if (!known.length) return this.cache.get<UpstreamSyncRecord>(`${UPSTREAM_SYNC_STATUS_KEY}:${season}:manual`);
-    const failed = domains.filter((_, i) => records[i]?.success === false);
+    const failed = domains.flatMap((domain, index) => {
+      const record = records[index];
+      if (record?.success !== false) return [];
+      return [record.error && /^HTTP_[45]\d{2}$/.test(record.error) ? domain + '(' + record.error + ')' : domain];
+    });
     if (!failed.length && known.length !== domains.length) return null;
     return {success: !failed.length, error: failed.length ? `UPSTREAM_FAILED:${failed.join(',')}` : undefined,
       attemptedAt: known.map(r => r.attemptedAt).sort((a, b) => Date.parse(a) - Date.parse(b)).at(-1)!};
@@ -322,8 +327,9 @@ export class F1Service {
     try {
       live = await fetcher();
       if (!valid(live)) throw new Error('Invalid or empty upstream data');
-    } catch {
-      await this.recordUpstreamAttempt(false, 'UPSTREAM_REQUEST_FAILED', domain, season);
+    } catch (error) {
+      const code = error instanceof JolpicaHttpError ? 'HTTP_' + error.status : 'UPSTREAM_REQUEST_FAILED';
+      await this.recordUpstreamAttempt(false, code, domain, season);
       const fallback = await this.lkg.get<T>(domain, freshness, season);
       const result: DataFetchResult<T> = fallback.available && fallback.data && valid(fallback.data)
         ? {data: fallback.data, source: 'lkg', fetchedAt: fallback.fetchedAt, isStale: fallback.isStale, staleReason: fallback.staleReason}
