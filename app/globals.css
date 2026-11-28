@@ -87,7 +87,7 @@ em {
   top:8px;
   left:16px;
   z-index:100001;
-  background:var(--bg-light);
+  background:#181c22;
   color:var(--text-dark-primary);
   padding:12px 20px;
   transform:translateY(-160%)
@@ -162,7 +162,8 @@ textarea {
 }
 @media(max-width:767px) {
   .container {
-    padding-inline:max(24px,env(safe-area-inset-left))
+    padding-left:max(24px,env(safe-area-inset-left,0px));
+    padding-right:max(24px,env(safe-area-inset-right,0px))
   }
   .section-dark,.section-secondary,.section-light {
     padding-block:40px

@@ -105,7 +105,7 @@ export function StandingsTabs({
             {!drivers.length ? (
               <p className="empty-state">该赛季暂无车手积分榜数据</p>
             ) : (
-              <RankingList key={`drivers:${season}`} count={drivers.length}><div className="table-panel">
+              <RankingList key={`drivers:${season}`} count={drivers.length}><div className="table-panel" role="region" aria-label="车手积分表，可横向滚动" tabIndex={0}>
                 <table className="data-table driver-standings">
                   <caption className="sr-only">{season} 赛季车手积分榜</caption>
                   <thead>
@@ -167,7 +167,7 @@ export function StandingsTabs({
           ) : !constructors.length ? (
             <p className="empty-state">该赛季暂无车队积分榜数据</p>
           ) : (
-            <RankingList key={`teams:${season}`} count={constructors.length} noun="支车队"><div className="table-panel">
+            <RankingList key={`teams:${season}`} count={constructors.length} noun="支车队"><div className="table-panel" role="region" aria-label="车队积分表，可横向滚动" tabIndex={0}>
               <table className="data-table team-standings">
                 <caption className="sr-only">{season} 赛季车队积分榜</caption>
                 <thead>

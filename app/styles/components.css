@@ -567,27 +567,17 @@
 }
 .battle-tabs {
   display:flex;
-  gap:24px;
-  border-bottom:1px solid var(--line-light)
+  gap:8px;
+  margin-bottom:8px
 }
 .battle-tabs button {
   min-height:48px;
   flex:1;
-  background:none;
-  color:inherit;
-  border:0;
-  border-bottom:2px solid transparent;
-  font-size:13px;
-  display:flex;
-  justify-content:space-between;
-  align-items:center
-}
-.battle-tabs button>span {
-  font:10px var(--font-mono);
-  opacity:.6
-}
-.battle-tabs button[aria-selected=true] {
-  border-bottom-color:var(--accent-red)
+  padding:8px 12px;
+  font-size:14px;
+  font-weight:650;
+  line-height:1.5;
+  text-align:center
 }
 .battle-list {
   list-style:none;

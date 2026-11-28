@@ -97,7 +97,10 @@
   flex-wrap:wrap
 }
 .cover-actions>.text-link {
-  font-size:12px
+  font-size:12px;
+  min-height:44px;
+  display:inline-flex;
+  align-items:center
 }
 .race-cover-visual {
   min-width:0;
@@ -458,7 +461,7 @@
   }
   .cover-actions {
     margin-top:24px;
-    gap:24px
+    gap:8px 16px
   }
   .cover-circuit {
     height:200px;

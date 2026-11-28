@@ -36,6 +36,21 @@ html body :is(.glass-surface,.apex-card,.admin-panel) button{--glass-control-fil
 html body .home-ai-composer input{background:transparent!important}
 /* The helmet is an interactive illustration rather than a control surface. */
 html body button[data-helmet]{background:transparent!important;border:0;box-shadow:none!important;-webkit-backdrop-filter:none;backdrop-filter:none}
+html body button.wallpaper-toggle {
+  background:#181c22!important;
+  border-color:#aeb8c5!important;
+  border-radius:50%;
+}
+html body button.wallpaper-toggle[aria-pressed=true] {border-color:#f27972!important;}
+@media(forced-colors:none) {
+html body :is(.btn-primary,.glass-btn-primary,.apex-btn-primary):not(:disabled) {
+  background:#a5201d!important;
+  color:#fff!important;
+}
+html body .battle-tabs button {background:#202731!important;}
+html body .battle-tabs button[aria-selected=true] {background:#62302f!important;}
+}
+.table-panel[tabindex]:focus-visible {outline-offset:-3px;}
 @media(max-width:767px){:root,html[data-wallpaper=on]{--glass-blur:8px;--glass-control-filter:blur(3px)}}
 @media(prefers-reduced-motion:reduce){html body :is(button,.btn-primary,.btn-secondary,.glass-button){transition:none!important}html body :is(button,.btn-primary,.btn-secondary,.glass-button):active{transform:none}}
 /* Respect accessibility and older engines with one neutral opaque fallback. */
@@ -118,7 +133,15 @@ html body :is(.glass-surface,.apex-card,.card-light,.card-dark,.race-cover,.tabl
  .site-header{--nav-height:calc(64px + env(safe-area-inset-top));height:var(--nav-height);padding-top:env(safe-area-inset-top)}
  .site-header .nav-inner{height:64px;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
  html body .mobile-menu{top:var(--nav-height);height:calc(100dvh - var(--nav-height))}
- .nav-actions .nav-ai{padding:8px 12px;min-height:44px}
+ html body .nav-actions .nav-ai,
+ html body .nav-actions .mobile-nav-toggle {
+   min-width:44px;
+   min-height:44px;
+   flex:none;
+   border-radius:12px;
+ }
+ .nav-actions .nav-ai{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;white-space:nowrap}
+ .nav-actions .mobile-nav-toggle{padding:0;justify-content:center;align-items:center}
 }
 @media(prefers-reduced-transparency:reduce){html body .mobile-menu{background:#181c22!important;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){html body .mobile-menu{background:#181c22!important}}
