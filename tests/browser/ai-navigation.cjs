@@ -43,7 +43,7 @@ if(!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base))throw Error('Localho
  assert.equal(new URL(page.url()).pathname,'/ai');
  await page.setViewportSize({width:390,height:900});await page.goto(base+'/drivers/antonelli');
  await page.getByRole('button',{name:'切换导航菜单'}).click();
- await page.getByRole('dialog').getByRole('link',{name:'tikeai',exact:true}).click();await input.waitFor();
+ await page.getByRole('dialog').getByRole('link',{name:'AI',exact:true}).click();await input.waitFor();
  assert.equal(await page.getByRole('dialog').count(),0,'mobile navigation closes after opening AI');
  await page.goto(base+'/teams');await page.locator('footer a[href="/ai"]').click();await input.waitFor();
  // Signed-out visitors must keep the draft through the real login form/callback.
