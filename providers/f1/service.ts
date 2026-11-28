@@ -337,7 +337,11 @@ export class F1Service {
       const result: DataFetchResult<T> = fallback.available && fallback.data && valid(fallback.data)
         ? {data: fallback.data, source: 'lkg', fetchedAt: fallback.fetchedAt, isStale: fallback.isStale, staleReason: fallback.staleReason}
         : {data: (domain === 'lastResult' ? undefined : []) as T, source: 'unavailable', isStale: true, staleReason: 'NO_DATA'};
-      await this.cache.set(key, {dataCacheVersion: 1, result}, result.source === 'lkg' ? 300 : 60);
+      if (result.source === 'lkg') {
+        await this.cache.set(key, {dataCacheVersion: 1, result}, 300);
+      } else if (error instanceof JolpicaHttpError && [429, 502, 503, 504].includes(error.status)) {
+        await this.cache.set(key, {dataCacheVersion: 1, result}, 60);
+      }
       return result;
     }
     const fetchedAt = new Date().toISOString();
