@@ -38,3 +38,15 @@
 @media(max-width:680px){.grid{grid-template-columns:1fr;gap:16px}.card,.notice{padding:20px}.score{padding:20px 0}.score strong{font-size:30px}}
 .card,.notice{background:transparent;color:var(--text-primary);border-color:var(--line-dark);box-shadow:var(--glass-shadow);-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter)}
 @media(prefers-reduced-transparency:reduce){.card,.notice{background:#181c22;-webkit-backdrop-filter:none;backdrop-filter:none}}
+
+:global(.paddock-group) .grid { gap: 0; }
+:global(.paddock-group) .card,
+:global(.paddock-group) .notice {
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+:global(.paddock-group) .card { border-top: 1px solid var(--line-dark); }
