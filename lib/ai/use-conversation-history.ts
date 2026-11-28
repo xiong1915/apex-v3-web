@@ -57,7 +57,7 @@ export function useConversationHistory(enabled: boolean, messages: ChatTurn[], s
    const savedDuringRead = active.current;
    if (savedDuringRead && savedDuringRead !== activeAtRequest) {
     const { messages: turns, ...summary } = savedDuringRead;
-    setItems([{ ...summary, messageCount: turns.length }, ...data.conversations.filter(item => item.id !== summary.id)]);
+    setItems([{ ...summary, messageCount: turns.length }, ...data.conversations.filter((item: ConversationSummary) => item.id !== summary.id)]);
    } else {
     setItems(data.conversations);
    }
