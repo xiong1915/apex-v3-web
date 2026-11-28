@@ -19,7 +19,8 @@ export const metadata: Metadata = {
     url: 'https://f1.tike69.cc.cd'
   },
   icons: {
-    icon: '/icon.svg'
+    icon: '/icon.svg?v=track-1',
+    apple: '/apple-touch-icon.png?v=track-1'
   }
 };
 

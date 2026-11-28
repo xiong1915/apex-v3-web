@@ -16,11 +16,11 @@ export const metadata: Metadata = {
     title: 'tikeai Control'
   },
   icons: {
-    apple: '/apple-touch-icon.png',
+    apple: '/apple-touch-icon.png?v=track-1',
     icon: [
-      { url: '/admin-icon-192.png', sizes: '192x192', type: 'image/png' },
-      { url: '/admin-icon-512.png', sizes: '512x512', type: 'image/png' },
-      { url: '/admin-icon.svg', type: 'image/svg+xml' }
+      { url: '/admin-icon-192.png?v=track-1', sizes: '192x192', type: 'image/png' },
+      { url: '/admin-icon-512.png?v=track-1', sizes: '512x512', type: 'image/png' },
+      { url: '/admin-icon.svg?v=track-1', type: 'image/svg+xml' }
     ]
   }
 };
