@@ -18,7 +18,7 @@ export function Paddock({teams,drivers,recent,recentRound,note}:{teams:PaddockTe
  const load=async()=>{const current=++revision.current;setState({loading:true,profile:null});const result=await fetchAccountProfile();if(current===revision.current)setState({loading:false,profile:result.profile,error:result.error});};
  useEffect(()=>{load();const changed=()=>{load();};const updated=(event:Event)=>{const profile=(event as CustomEvent<UserProfile>).detail;setState(previous=>previous.profile?.id===profile?.id?{loading:false,profile}:previous);};window.addEventListener('apex:identity-changed',changed);window.addEventListener('apex:profile-updated',updated);return()=>{revision.current++;window.removeEventListener('apex:identity-changed',changed);window.removeEventListener('apex:profile-updated',updated);};},[]);
  const favorites=selectFavoriteTeams(state.profile?.favorite_team_ids||[],teams,drivers,recent);
- return <section className="editorial-section" id="paddock"><div className="container">
+ return <section className="editorial-section" id="paddock"><div className="container"><div className="glass-surface paddock-group">
   <div className="section-head"><div><span className="eyebrow">tikeai ID · 我的关注</span><h2>我的围场</h2><p>关注车队的赛季积分与最近正赛表现。</p></div><Link className="text-link" href="/profile">管理关注 ↗</Link></div>
   {state.loading?<p role="status">正在读取你的围场…</p>:state.error?<div role="alert"><p>{state.error}</p><button className="btn-secondary" onClick={load}>重新加载</button></div>:!state.profile?<div className={styles.notice}><p>登录并收藏车队，让你的围场从这里开始。</p><Link className="btn-secondary" href="/login?returnUrl=/">登录 tikeai ID ↗</Link></div>:!favorites.length?<div className={styles.notice}><p>{state.profile.display_name}，你还没有收藏车队。</p><Link className="btn-secondary" href="/profile">选择关注车队 ↗</Link></div>:<>
    <div className={styles.grid}>{favorites.map(({id,standing,drivers:lineup,recent:results})=>{
@@ -33,5 +33,5 @@ export function Paddock({teams,drivers,recent,recentRound,note}:{teams:PaddockTe
    })}</div>
    <PersistentDetails id="paddock-source" className={styles.source}><summary>数据说明 <span>缓存与统计范围</span></summary><p>{note}</p><p>车手与车队积分可能来自不同截止场次，未核实的场次不作为已确认数据。</p><Link href="/standings">查看积分榜统计范围与来源 ↗</Link></PersistentDetails>
   </>}
- </div></section>;
+ </div></div></section>;
 }

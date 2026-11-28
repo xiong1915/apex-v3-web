@@ -447,7 +447,7 @@ function AIWorkspace() {
   if (authChecking) {
     return (
       <section className="ai-entry-skeleton container" aria-busy="true" aria-label="AI 对话准备中">
-        <div className="ai-entry-heading"><span className="eyebrow">tikeai · 赛事助手</span><h1>想了解哪一场比赛？</h1><p>赛程、积分与规则，从一个问题开始。</p></div>
+        <div className="ai-entry-heading"><span className="eyebrow">AI 赛事助手</span><h1>想了解哪一场比赛？</h1><p>赛程、积分与规则，从一个问题开始。</p></div>
         <div className="ai-example-grid" aria-hidden="true">{['下一节比赛什么时候开始？','车手积分榜前三名是谁？','解释本赛季的积分规则'].map(question=><div key={question}>{question}<span>↗</span></div>)}</div>
         <div className="ai-skeleton-composer"><label htmlFor="ai-pending-input">你的问题</label><textarea id="ai-pending-input" placeholder="正在准备对话…" disabled rows={2}/><span role="status">正在确认登录状态，准备 AI 对话…</span></div>
       </section>
@@ -458,7 +458,7 @@ function AIWorkspace() {
     <div className="ai-workspace">
     <ConversationSidebar history={history} disabled={isGenerating} open={historyOpen} onClose={closeHistory}/>
     <div
-      className="ai-chat-console"
+      className={`ai-chat-console${messages.length === 0 && !isGenerating ? ' ai-chat-start' : ''}`}
       style={{
         height: 'calc(100dvh - var(--nav-height))',
         maxHeight: 'calc(100dvh - var(--nav-height))',
@@ -469,11 +469,11 @@ function AIWorkspace() {
       }}
     >
       {/* 顶部固定标题栏 (Pinned Header，绝不随滚动消失) */}
-      <div style={{ flexShrink: 0, borderBottom: '1px solid var(--line-dark)', padding: '14px 0', background: 'rgba(16, 19, 24, 0.28)', WebkitBackdropFilter: 'var(--glass-filter)', backdropFilter: 'var(--glass-filter)', zIndex: 10 }}>
+      <div className="ai-chat-header" style={{ flexShrink: 0, borderBottom: '1px solid var(--line-dark)', padding: '14px 0', background: 'rgba(16, 19, 24, 0.28)', WebkitBackdropFilter: 'var(--glass-filter)', backdropFilter: 'var(--glass-filter)', zIndex: 10 }}>
         <div className="container" style={{ maxWidth: '880px', width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div>
             <h1 style={{ fontSize: 'clamp(20px, 3.5vw, 26px)', fontWeight: 800, margin: 0, lineHeight: 1.2 }}>
-              tikeai · 赛事助手
+              AI 赛事助手
             </h1>
           </div>
 
@@ -492,7 +492,7 @@ function AIWorkspace() {
       </div>
 
       {/* 状态与保存提示条 (Slim Responsive Status Bar) */}
-      <div style={{ flexShrink: 0, padding: '5px 0', borderBottom: '1px solid var(--line-dark)', background: 'rgba(16, 19, 24, 0.34)', WebkitBackdropFilter: 'var(--glass-filter)', backdropFilter: 'var(--glass-filter)' }}>
+      <div className="ai-chat-status" style={{ flexShrink: 0, padding: '5px 0', borderBottom: '1px solid var(--line-dark)', background: 'rgba(16, 19, 24, 0.34)', WebkitBackdropFilter: 'var(--glass-filter)', backdropFilter: 'var(--glass-filter)' }}>
         <div className="container" style={{ maxWidth: '880px', width: '100%', display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', fontSize: '11px', color: 'var(--text-muted)' }}>
           <div role="status" style={{ display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap' }}>
             <span style={{ display: 'inline-block', width: '6px', height: '6px', borderRadius: '50%', background: isGenerating ? 'var(--accent-red)' : 'var(--status-good, #28764e)' }} />
@@ -504,7 +504,7 @@ function AIWorkspace() {
 
       {/* 消息滚动区 (Scrollable Messages Stream) */}
       <div
-        ref={messagesContainerRef}
+        className="ai-message-stream" ref={messagesContainerRef}
         onScroll={handleContainerScroll}
         style={{
           flex: 1,
@@ -515,13 +515,13 @@ function AIWorkspace() {
       >
         <div className="container" style={{ maxWidth: '880px', width: '100%', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           {messages.length === 0 && !isGenerating && (
-            <div className="ai-welcome" style={{ textAlign: 'center', padding: '48px 20px', background: 'rgba(255,255,255,0.02)', borderRadius: '20px', border: '1px dashed var(--line-dark)' }}>
-              <div className="ai-welcome-mark" aria-hidden="true">t</div>
-              <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '8px' }}>今天想了解哪场比赛？</h3>
+            <div className="ai-welcome">
+
+              <h2>今天想了解哪场比赛？</h2>
               <p style={{ fontSize: '13px', color: 'var(--text-muted)', maxWidth: '480px', margin: '0 auto 20px', lineHeight: 1.6 }}>
                 查询赛程与积分，或讨论赛车技术和比赛策略。
               </p>
-              <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', justifyContent: 'center' }}>
+              <div className="ai-prompt-grid">
                 {PROMPT_SUGGESTIONS.map((s, idx) => (
                   <button
                     key={idx}
@@ -755,7 +755,7 @@ function AIWorkspace() {
       </div>
 
       {/* 底部固定输入框 (Pinned Bottom Composer) */}
-      <div style={{ flexShrink: 0, padding: '10px 0 max(10px, env(safe-area-inset-bottom, 14px))', background: 'var(--bg-primary)', borderTop: '1px solid var(--line-dark)', zIndex: 10 }}>
+      <div className="ai-chat-composer" style={{ flexShrink: 0, padding: '10px 0 max(10px, env(safe-area-inset-bottom, 14px))', background: 'var(--bg-primary)', borderTop: '1px solid var(--line-dark)', zIndex: 10 }}>
         <div className="container" style={{ maxWidth: '880px', width: '100%' }}>
           <GlassComposer isFocused={isFocused} style={{ padding: '8px 10px 8px 16px' }}>
             <div style={{ display: 'flex', alignItems: 'flex-end', gap: '10px' }}>
@@ -778,7 +778,7 @@ function AIWorkspace() {
                   isComposingRef.current = false;
                 }}
                 onKeyDown={handleKeyDown}
-                placeholder="向 tikeai 提问（F1 / 实时搜索）..."
+                placeholder="问我赛程、积分或比赛策略…"
                 disabled={isGenerating || history.saving}
                 style={{
                   flex: 1,

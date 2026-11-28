@@ -174,3 +174,87 @@ html body .ranking-list tr>td:first-child{border-left:3px solid var(--team-color
 @media(max-width:600px){.ranking-disclosure{flex-wrap:wrap;padding:14px 16px;gap:10px}.ranking-disclosure button{width:100%;min-height:48px}.ranking-driver{padding-left:10px}}
 @media(prefers-reduced-transparency:reduce){.ranking-disclosure{background:#181c22;-webkit-backdrop-filter:none;backdrop-filter:none}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ranking-disclosure{background:#181c22}}
+
+/* Keep a single surface around adjacent content rather than one frame per item. */
+html body :is(.tools-spread, .home-recap, #paddock > .container, .session-rail) {
+  border-radius: var(--radius-md);
+}
+html body :is(.tools-spread, .home-recap, .session-rail) :is(.tool-ai,.tool-live,.home-history,.section-head,.source-links),
+html body .session-rail > div {
+  background: transparent !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+  border-radius: 0;
+}
+html body .session-rail {
+  background: rgb(21 27 36 / .88);
+  gap: 0;
+}
+html body .session-rail > div { border: 0; }
+html body .session-rail > div + div { border-inline-start: 1px solid var(--line-dark); }
+html body .home-recap { padding: clamp(16px, 3vw, 32px); }
+html body .home-recap .section-head { margin-bottom: 16px; }
+html body .home-recap .home-history { padding: 0; }
+.home-recap .source-links:empty { display: none; }
+html body .home-data-note {
+  background: rgb(21 27 36 / .82);
+  border-radius: 12px;
+  padding: 8px 12px;
+}
+html body .home-data-note .data-note {
+  background: transparent !important;
+  padding: 0;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html body .ai-prompt-grid button {
+  background: transparent !important;
+  border-color: transparent !important;
+  border-bottom-color: var(--line-dark) !important;
+  border-radius: 0 !important;
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html body .ai-prompt-grid button:hover:not(:disabled) { background: #ffffff12 !important; }
+@media (max-width: 767px) {
+  html body .session-rail > div + div { border-inline-start: 0; border-top: 1px solid var(--line-dark); }
+  html body .tools-spread .tool-live { border-top: 1px solid var(--line-dark); }
+}
+@media (min-width: 768px) {
+  html body .tools-spread .tool-live { border-inline-start: 1px solid var(--line-dark); }
+}
+
+html body .paddock-group { padding: clamp(16px, 3vw, 32px); }
+html body .paddock-group > .section-head { padding: 0; }
+html body :is(.glass-surface,.table-panel,.admin-panel,.apex-card) :is(.eyebrow,.data-note,.rules-note) {
+  box-shadow: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+
+/* Compact, stable navigation targets on both desktop and mobile. */
+html body .nav-actions .nav-ai {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  min-height: 44px;
+  padding-inline: 12px;
+}
+.header-optics { background-color: rgb(16 19 24 / .68); }
+html body .ai-workspace .history-footer {
+  padding: 10px 0 0;
+  border-radius: 0;
+  box-shadow: none;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+}
+html body .ai-workspace .history-footer button {
+  width: auto;
+  min-height: 44px;
+  padding: 6px 12px;
+  border-color: transparent !important;
+  box-shadow: none !important;
+}

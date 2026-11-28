@@ -114,7 +114,7 @@ export function AISearchBox({ defaultLight = false }: { defaultLight?: boolean }
       </GlassComposer>
 
       {/* Suggestion Chips */}
-      <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '16px', justifyContent: 'center' }}>
+      <div className="ai-prompt-grid" style={{ marginTop: '16px' }}>
         {SUGGESTIONS.map((s, idx) => (
           <button
             key={idx}
