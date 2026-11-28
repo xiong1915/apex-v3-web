@@ -95,7 +95,7 @@ async function fixtures(context, owner = 'test-owner') {
 
   const history = Array.from({ length: 70 }, (_, i) => ({ id: 'old-' + i, role: i % 2 ? 'assistant' : 'user', content: 'x'.repeat(1100), status: 'completed' }));
   const long = await service.create('test-owner', history); await page.getByRole('button', { name: '刷新列表', exact: true }).click();
-  await page.locator('.history-select').filter({ hasText: long.title }).click(); await ask('这是最新的问题');
+  await page.locator('.history-select').filter({ hasText: long.title }).click(); await page.getByText('x'.repeat(1100), { exact: true }).first().waitFor(); await ask('这是最新的问题');
   assert.ok(modelContext.length <= 20); assert.ok(modelContext.reduce((sum, item) => sum + item.content.length, 0) <= 4000); assert.equal(modelContext.at(-1).content, '这是最新的问题');
   failWrites = true;
   const input = page.getByRole('textbox', { name: '向 tikeai 提问' }); await input.fill('云端故障时保留我的输入'); await input.press('Enter');
