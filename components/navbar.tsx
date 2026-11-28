@@ -241,7 +241,7 @@ export function Navbar() {
   return <header ref={headerRef} className={`site-header ${menuOpen ? 'menu-open' : ''}`}>
    <LiquidGlass optical className="header-optics" aria-hidden="true"/>
    <div className="container nav-inner">
-    <Link href="/" className="nav-brand" aria-label="tike 首页"><img className="brand-mark" src="/icon.svg" width={24} height={24} alt="" /><span>tike</span></Link>
+    <Link href="/" className="nav-brand" aria-label="tike 首页"><img className="brand-mark" src="/icon.svg?v=track-1" width={24} height={24} alt="" /><span>tike</span></Link>
     <nav className="nav-links desktop-nav" aria-label="主导航" style={{'--nav-index':Math.max(0,currentIndex),'--nav-active':currentIndex<0?0:1} as React.CSSProperties}>
      {NAV_ITEMS.map((item,i)=><Link key={item.href} prefetch={item.href === '/live' ? false : undefined} href={item.href} className="nav-link" aria-current={currentIndex === i ? 'page' : undefined}>{item.label}<NavigationFeedback/></Link>)}
     </nav>
