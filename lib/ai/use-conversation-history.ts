@@ -49,8 +49,20 @@ export function useConversationHistory(enabled: boolean, messages: ChatTurn[], s
  }, []);
  const refresh = useCallback(async () => {
   const version = contextVersion.current;
+  const activeAtRequest = active.current;
   setLoading(true);
-  try { const data = await requestForOwner(''); if (version !== contextVersion.current) return; setItems(data.conversations); setError(null); }
+  try {
+   const data = await requestForOwner('');
+   if (version !== contextVersion.current) return;
+   const savedDuringRead = active.current;
+   if (savedDuringRead && savedDuringRead !== activeAtRequest) {
+    const { messages: turns, ...summary } = savedDuringRead;
+    setItems([{ ...summary, messageCount: turns.length }, ...data.conversations.filter(item => item.id !== summary.id)]);
+   } else {
+    setItems(data.conversations);
+   }
+   setError(null);
+  }
   catch (e) { if (version === contextVersion.current) setError(e instanceof Error ? e.message : '历史列表加载失败'); }
   finally { if (version === contextVersion.current) { setLoading(false); setReady(true); } }
  }, [requestForOwner]);

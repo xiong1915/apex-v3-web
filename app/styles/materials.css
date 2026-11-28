@@ -2,7 +2,7 @@
 
 html{color-scheme:dark}body{background:#101318;color:var(--text-primary)}
 /* Blur and luminance attenuation happen only behind readable surfaces, never as a page tint. */
-html body :is(.glass-surface,.glass-floating,.glass-popover,.glass-sheet-panel,.card-light,.card-dark,.race-cover,.driver-tile,.team-tile,.calendar-tile,.championship-spread,.profile-feature,.table-panel,.empty-state,.profile-cover,.profile-stats>div,.bio-card,.team-driver-link,.race-detail-map,.result-panel,.system-summary,.system-details,.calendar-subscription,.detail-schedule,.race-empty-note,.session-rail>div,.podium-ribbon>div,.apex-card,.team-card,.favorite-pill,.favorite-empty-hint,.modal-content,.admin-panel,.admin-sidebar,.admin-header,.admin-stat-card,.admin-notice,.conversation-sidebar,.ai-welcome,.monitor-config>div,.monitor-stats>div,.monitor-chart,.monitor-events,.tool-ai,.tool-live,.season-preview,.home-history,.page-heading){
+html body :is(.glass-surface,.glass-floating,.glass-popover,.glass-sheet-panel,.card-light,.card-dark,.race-cover,.driver-tile,.team-tile,.calendar-tile,.championship-spread,.profile-feature,.table-panel,.empty-state,.profile-cover,.profile-stats>div,.bio-card,.team-driver-link,.race-detail-map,.result-panel,.system-summary,.system-details,.calendar-subscription,.detail-schedule,.race-empty-note,.podium-ribbon>div,.apex-card,.team-card,.favorite-pill,.favorite-empty-hint,.modal-content,.admin-panel,.admin-sidebar,.admin-header,.admin-stat-card,.admin-notice,.conversation-sidebar,.ai-welcome,.monitor-config>div,.monitor-stats>div,.monitor-chart,.monitor-events,.tool-ai,.tool-live,.season-preview,.home-history,.page-heading){
  background:transparent!important;color:var(--text-primary);border-color:var(--line-dark);box-shadow:var(--glass-shadow)!important;
  -webkit-backdrop-filter:var(--glass-filter)!important;backdrop-filter:var(--glass-filter)!important;
  --text-primary:#f5f7fa;--text-secondary:#d3d8e0;--text-muted:#d3d8e0;--text-dark-primary:#f5f7fa;--text-dark-secondary:#d3d8e0;
@@ -176,38 +176,20 @@ html body .ranking-list tr>td:first-child{border-left:3px solid var(--team-color
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.ranking-disclosure{background:#181c22}}
 
 /* Keep a single surface around adjacent content rather than one frame per item. */
-html body :is(.tools-spread, .home-recap, #paddock > .container, .session-rail) {
+html body :is(.tools-spread, .home-recap, #paddock > .container) {
   border-radius: var(--radius-md);
 }
-html body :is(.tools-spread, .home-recap, .session-rail) :is(.tool-ai,.tool-live,.home-history,.section-head,.source-links),
-html body .session-rail > div {
+html body :is(.tools-spread, .home-recap) :is(.tool-ai,.tool-live,.home-history,.section-head,.source-links) {
   background: transparent !important;
   box-shadow: none !important;
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   border-radius: 0;
 }
-html body .session-rail {
-  background: rgb(21 27 36 / .88);
-  gap: 0;
-}
-html body .session-rail > div { border: 0; }
-html body .session-rail > div + div { border-inline-start: 1px solid var(--line-dark); }
 html body .home-recap { padding: clamp(16px, 3vw, 32px); }
 html body .home-recap .section-head { margin-bottom: 16px; }
 html body .home-recap .home-history { padding: 0; }
 .home-recap .source-links:empty { display: none; }
-html body .home-data-note {
-  background: rgb(21 27 36 / .82);
-  border-radius: 12px;
-  padding: 8px 12px;
-}
-html body .home-data-note .data-note {
-  background: transparent !important;
-  padding: 0;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-}
 html body .ai-prompt-grid button {
   background: transparent !important;
   border-color: transparent !important;
@@ -219,7 +201,6 @@ html body .ai-prompt-grid button {
 }
 html body .ai-prompt-grid button:hover:not(:disabled) { background: #ffffff12 !important; }
 @media (max-width: 767px) {
-  html body .session-rail > div + div { border-inline-start: 0; border-top: 1px solid var(--line-dark); }
   html body .tools-spread .tool-live { border-top: 1px solid var(--line-dark); }
 }
 @media (min-width: 768px) {

@@ -9,6 +9,8 @@ const base = process.env.QA_BASE_URL || 'http://127.0.0.1:3100';
 if (!/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(base)) throw Error('Localhost required');
 const out = process.env.QA_ARTIFACT_DIR || require('node:os').tmpdir();
 const service = new ConversationService(new MemoryConversationStore());
+let releaseInitialHistory;
+let holdInitialHistory = true;
 let draftDelay = 0, draftSettled = false, chatStartedBeforeDraft = false;
 let failWrites = false, modelFailure = false, partialFailure = false, modelContext = [], aiReads = 0;
 const errors = [];
@@ -18,6 +20,11 @@ async function fixtures(context, owner = 'test-owner') {
  await context.route('**/api/ai/conversations*', async r => {
   const req = r.request(), id = new URL(req.url()).searchParams.get('id');
   const method = req.method(), body = method === 'GET' ? {} : req.postDataJSON();
+  if (holdInitialHistory && method === 'GET' && !id) {
+   holdInitialHistory = false;
+   await new Promise(resolve => { releaseInitialHistory = resolve; });
+   return r.fulfill({ json: { conversations: [] } });
+  }
   if(draftDelay && method==='POST') await new Promise(resolve=>setTimeout(resolve,draftDelay));
   if (failWrites && method !== 'GET') return r.fulfill({ status: 503, json: { error: '本地验收：云端保存失败，当前内容尚未保存' } });
   try {
@@ -56,9 +63,15 @@ async function fixtures(context, owner = 'test-owner') {
   const saved = () => page.getByText('已保存到云端 · AI 参考最近的对话上下文').waitFor();
   const ask = async text => { const input = page.getByRole('textbox', { name: '向 tikeai 提问' }); await input.fill(text); await input.press('Enter'); await page.getByText('本地验收：轮胎策略需要结合赛道。', { exact: true }).waitFor(); await saved(); };
   await page.goto(base + '/ai'); await page.locator('.history-footer button').waitFor({ state: 'visible' });
-  await page.waitForFunction(() => !document.querySelector('.history-footer button').disabled);
+  await page.getByText('正在读取历史对话…',{exact:true}).waitFor();
   draftDelay=800;
-  await ask('如何理解轮胎策略？');
+  const first = page.getByRole('textbox',{name:'向 tikeai 提问'});
+  await first.fill('如何理解轮胎策略？'); await first.press('Enter');
+  await page.getByText('本地验收：轮胎策略需要结合赛道。',{exact:true}).waitFor();
+  assert.equal(typeof releaseInitialHistory, 'function');
+  await page.getByRole('button',{name:/如何理解轮胎策略？.*条/}).waitFor();
+  releaseInitialHistory(); await saved();
+  await page.getByRole('button',{name:/如何理解轮胎策略？.*条/}).waitFor();
   assert.equal(chatStartedBeforeDraft,true,'AI request must start before slow draft save completes');
   draftDelay=0;
   assert.equal((await service.list('test-owner')).length, 1);
