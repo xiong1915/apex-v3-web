@@ -650,26 +650,36 @@
     display:none
   }
 }
-@media(max-width:1100px) {
-  .desktop-nav {
-    display:none!important
+@media (768px <= width <= 1100px) {
+  .site-header .nav-inner {
+    gap:12px;
+    padding-inline:20px;
   }
   .nav-links {
-    display:none
-  }
-  .mobile-nav-toggle {
-    display:inline-flex
-  }
-  .nav-inner {
-    gap:16px
+    flex:1 1 336px;
+    min-width:336px;
   }
   .nav-actions {
-    gap:16px
+    gap:8px;
+  }
+  .account-button-text {
+    max-width:64px;
   }
 }
-@media(min-width:1101px) {
+@media (width < 768px) {
+  .desktop-nav {
+    display:none!important;
+  }
+  .mobile-nav-toggle {
+    display:inline-flex;
+    flex:none;
+    width:44px;
+    padding:0;
+  }
+}
+@media (min-width:768px) {
   .mobile-menu {
-    display:none
+    display:none;
   }
 }
 @media(max-width:767px) {

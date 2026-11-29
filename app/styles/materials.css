@@ -129,7 +129,7 @@ html body :is(.glass-surface,.apex-card,.card-light,.card-dark,.race-cover,.tabl
  body:has(.admin-shell) .wallpaper-toggle{margin-bottom:calc(108px + env(safe-area-inset-bottom))}
  html body .admin-shell .monitor-heading{padding:20px 16px;border:1px solid var(--line-dark);border-radius:24px;background:transparent;-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter)}
 }
-@media(max-width:767px){
+@media (width < 768px){
  .site-header{--nav-height:calc(64px + env(safe-area-inset-top));height:var(--nav-height);padding-top:env(safe-area-inset-top)}
  .site-header .nav-inner{height:64px;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
  html body .mobile-menu{top:var(--nav-height);height:calc(100dvh - var(--nav-height))}
