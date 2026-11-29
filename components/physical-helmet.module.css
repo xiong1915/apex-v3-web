@@ -3,3 +3,92 @@
 .helmet svg{width:100%;height:100%;display:block;pointer-events:none}.helmet[data-dragging=true]{cursor:grabbing}.helmet:focus-visible{outline:2px solid #e10600;outline-offset:4px;border-radius:24px}
 @media(max-width:767px){.helmet{width:120px;height:104px}}
 @media(prefers-reduced-motion:reduce){.helmet{cursor:default;transform:none!important}}
+
+.announcement {
+  position:absolute;
+  inset:0;
+  z-index:3;
+  pointer-events:none;
+}
+
+.celebration {
+  position:absolute;
+  right:0;
+  bottom:0;
+  width:max(100%,148px);
+  min-height:100%;
+  display:grid;
+  place-content:center;
+  justify-items:center;
+  gap:7px;
+  overflow:hidden;
+  padding:12px 8px;
+  isolation:isolate;
+  border:1px solid #bfc8d5;
+  border-radius:16px;
+  background:linear-gradient(135deg,#101826 20%,#202d3c 62%,#0f1823);
+  box-shadow:inset 0 1px 0 #ffffff32,0 8px 20px #0309114d;
+  color:#fff;
+  text-align:center;
+  animation:pass-frame 3.1s both;
+}
+
+.celebration strong {
+  font:750 clamp(12px,1.15vw,15px)/1.15 var(--font-display);
+  letter-spacing:.10em;
+  animation:pass-reveal 3.1s both;
+}
+
+.unlocked {
+  color:#ebeff5;
+  font-size:11px;
+  line-height:1.35;
+  animation:pass-reveal 3.1s both;
+}
+
+.startLights {
+  display:flex;
+  gap:5px;
+  padding:6px 8px;
+  border-radius:6px;
+  background:#070e18;
+  border:1px solid #ffffff25;
+}
+
+.startLights i {
+  width:9px;
+  height:9px;
+  border-radius:50%;
+  background:#ff363d;
+  box-shadow:0 0 8px #ff323eaa;
+  animation:light-on .1s var(--light-delay,.1s) both,light-off .06s 1.12s forwards;
+}
+
+.startLights i:nth-child(2) { --light-delay:.26s; }
+.startLights i:nth-child(3) { --light-delay:.42s; }
+.startLights i:nth-child(4) { --light-delay:.58s; }
+.startLights i:nth-child(5) { --light-delay:.74s; }
+
+.speedLines {
+  position:absolute;
+  inset:-20%;
+  z-index:-1;
+  background:linear-gradient(115deg,transparent 42%,#ff303c 43% 45%,transparent 46% 51%,#ffffffad 52% 53%,transparent 54%);
+  opacity:0;
+  animation:speed-lines .52s 1.13s both;
+}
+
+@keyframes light-on { from {opacity:.24} to {opacity:1} }
+@keyframes light-off { to {opacity:.24} }
+@keyframes pass-frame { 0%,100% {opacity:0} 8%,87% {opacity:1} }
+@keyframes pass-reveal { 0%,35% {opacity:0;transform:translateY(5px)} 48%,100% {opacity:1;transform:none} }
+@keyframes speed-lines {
+  from {opacity:0;transform:translateX(-62%)}
+  32% {opacity:.8}
+  to {opacity:0;transform:translateX(62%)}
+}
+
+@media(prefers-reduced-motion:reduce){
+  .celebration,.celebration strong,.unlocked,.startLights i { animation:none; }
+  .speedLines { display:none; }
+}
