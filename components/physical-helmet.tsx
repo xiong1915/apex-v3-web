@@ -11,13 +11,13 @@ export default function PhysicalHelmet(){
   const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const limited=(navigator.hardwareConcurrency||4)<=2;
   let visible=false,frame=0,last=0,x=0,y=0,vx=0,vy=0,tx=0,ty=0,drag:number|null=null,px=0,py=0,idle:ReturnType<typeof setTimeout>|undefined;
-  let press: {id:number;x:number;y:number} | undefined;
+  let press: {id:number;x:number;y:number} | null = null;
   let dragged=false, streak=0, lastActivation=0;
-  let celebration: ReturnType<typeof setTimeout> | undefined;
+  let celebration: ReturnType<typeof setTimeout> | null = null;
   const clearCelebration=()=>{
-   if(celebration===undefined)return;
+   if(celebration===null)return;
    clearTimeout(celebration);
-   celebration=undefined;
+   celebration=null;
    setCelebrating(false);
   };
   const paint=()=>{el.style.transform=`translate3d(${x}px,${y}px,0) rotate(${x*.25}deg) scale(${1+Math.min(Math.abs(vx)/3000,.07)},${1-Math.min(Math.abs(vx)/4000,.05)})`;};
@@ -32,12 +32,12 @@ export default function PhysicalHelmet(){
   const move=(e:PointerEvent)=>{
    if(press?.id===e.pointerId && Math.hypot(e.clientX-press.x,e.clientY-press.y)>8)dragged=true;
    if(drag===e.pointerId){tx=Math.tanh((e.clientX-px)/80)*(innerWidth<768?14:32);ty=e.pointerType==='touch'?0:Math.tanh((e.clientY-py)/80)*22;wake();}else if(e.pointerType==='mouse'&&!limited){const rect=el.getBoundingClientRect();tx=(e.clientX-rect.left-rect.width/2)*.12;ty=(e.clientY-rect.top-rect.height/2)*.12;wake();}};
-  const up=(e:PointerEvent)=>{if(press?.id===e.pointerId){dragged||=Math.hypot(e.clientX-press.x,e.clientY-press.y)>8 || e.type==="pointercancel"; if(dragged)streak=0; press=undefined;}if(drag!==e.pointerId)return;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);reset();};
+  const up=(e:PointerEvent)=>{if(press?.id===e.pointerId){dragged||=Math.hypot(e.clientX-press.x,e.clientY-press.y)>8 || e.type==="pointercancel"; if(dragged)streak=0; press=null;}if(drag!==e.pointerId)return;if(el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);reset();};
   const leave=()=>{if(drag===null)reset();};
   const key=(e:KeyboardEvent)=>{if(e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return;}if(['ArrowLeft','ArrowRight'].includes(e.key)){e.preventDefault();if(!motion.matches){vx=e.key==='ArrowLeft'?-200:200;vy=-110;wake();}}};
   const activate=(e:MouseEvent)=>{
    if(e.detail===0&&!motion.matches){vx=200;vy=-110;wake();}
-   if((e.detail>0&&dragged)||celebration!==undefined)return;
+   if((e.detail>0&&dragged)||celebration!==null)return;
    const now=performance.now();
    streak=now-lastActivation<=1000?streak+1:1;
    lastActivation=now;
@@ -48,10 +48,10 @@ export default function PhysicalHelmet(){
   };
   const idleKick=()=>{if(!limited&&visible&&!document.hidden&&!motion.matches){vx=45;vy=-60;wake();}};
   const observer=new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible){wake();clearTimeout(idle);idle=setTimeout(idleKick,8000);}else{clearCelebration();streak=0;stop();reset();}},{rootMargin:'0px'});observer.observe(el);
-  const visibility=()=>{if(document.hidden){clearCelebration();streak=0;press=undefined;stop();drag=null;tx=ty=x=y=vx=vy=0;paint();}else wake();};
+  const visibility=()=>{if(document.hidden){clearCelebration();streak=0;press=null;stop();drag=null;tx=ty=x=y=vx=vy=0;paint();}else wake();};
   const preference=()=>{stop();drag=null;tx=ty=x=y=vx=vy=0;paint();};
   el.addEventListener('pointerdown',down);el.addEventListener('pointermove',move);el.addEventListener('pointerup',up);el.addEventListener('pointercancel',up);el.addEventListener('lostpointercapture',reset);el.addEventListener('pointerleave',leave);el.addEventListener('keydown',key);el.addEventListener('click',activate);document.addEventListener('visibilitychange',visibility);motion.addEventListener('change',preference);
-  return()=>{clearTimeout(celebration);stop();observer.disconnect();el.removeEventListener('pointerdown',down);el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.removeEventListener('lostpointercapture',reset);el.removeEventListener('pointerleave',leave);el.removeEventListener('keydown',key);el.removeEventListener('click',activate);document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',preference);};
+  return()=>{if(celebration!==null)clearTimeout(celebration);stop();observer.disconnect();el.removeEventListener('pointerdown',down);el.removeEventListener('pointermove',move);el.removeEventListener('pointerup',up);el.removeEventListener('pointercancel',up);el.removeEventListener('lostpointercapture',reset);el.removeEventListener('pointerleave',leave);el.removeEventListener('keydown',key);el.removeEventListener('click',activate);document.removeEventListener('visibilitychange',visibility);motion.removeEventListener('change',preference);};
  },[]);
  return <><button data-helmet ref={root} className={styles.helmet} type="button" aria-label="互动赛车头盔：拖动后松手回弹，方向键或回车轻推" title="拖动头盔，松手回弹"><svg viewBox="0 0 180 150" aria-hidden="true"><defs>
 <linearGradient id="helmet-shell" x1=".15" y1="0" x2=".85" y2="1"><stop stopColor="#fff"/><stop offset=".28" stopColor="#f4f6f9"/><stop offset=".63" stopColor="#d6e0ea"/><stop offset="1" stopColor="#8395a8"/></linearGradient>

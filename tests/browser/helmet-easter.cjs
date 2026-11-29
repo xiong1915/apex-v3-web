@@ -25,6 +25,7 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) {
     await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
     await page.mouse.down();
     await page.mouse.move(box.x + box.width / 2 + 28, box.y + box.height / 2, { steps: 3 });
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2, { steps: 3 });
     await page.mouse.up();
     await click();
     assert.equal(await pass.count(), 0, 'drag clears the click streak');
@@ -33,13 +34,16 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) {
     assert.equal(await pass.count(), 0, 'paused click does not carry over');
     await click();
     await pass.waitFor();
+    await page.waitForFunction(element => Number(getComputedStyle(element).opacity) > 0.95 &&
+      Number(getComputedStyle(element.parentElement).opacity) > 0.95,
+      await pass.elementHandle(), { timeout: 2400 });
     assert.equal(await pass.evaluate(el => getComputedStyle(el.parentElement).pointerEvents), 'none');
     await pass.waitFor({ state: 'detached', timeout: 4500 });
 
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
-      reducedMotion: 'reduce'
+      reducedMotion: 'no-preference'
     });
     await mobile.goto(base, { waitUntil: 'domcontentloaded' });
     const touchHelmet = mobile.getByRole('button', { name: /互动赛车头盔/ });
@@ -47,9 +51,10 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) {
     const mobilePass = mobile.getByText('维修区通行证已解锁', { exact: true });
     for (let i = 0; i < 5; i++) await touchHelmet.tap();
     await mobilePass.waitFor();
-    assert.equal(await mobilePass.evaluate(el => getComputedStyle(el.parentElement).animationName), 'none');
+    assert.notEqual(await mobilePass.evaluate(el => getComputedStyle(el.parentElement).animationName), 'none');
     assert.ok(await mobile.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1));
     await mobilePass.waitFor({ state: 'detached', timeout: 4500 });
+    await mobile.emulateMedia({ reducedMotion: 'reduce' });
     await touchHelmet.focus();
     for (let i = 0; i < 5; i++) await mobile.keyboard.press('Enter');
     await mobilePass.waitFor();
