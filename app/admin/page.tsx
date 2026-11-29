@@ -89,6 +89,7 @@ export default function AdminPage() {
           setAuthError(data.error || '管理员身份服务暂不可用');
           return;
         }
+        setCurrentTab(tabFromLocation());
         setAdminUser(data.user);
         setIsAdmin(true);
       } catch {
@@ -234,7 +235,7 @@ export default function AdminPage() {
     if(url.searchParams.get('tab')!==tab){url.searchParams.set('tab',tab);history.pushState(null,'',url.pathname+url.search);}
   },[]);
   useEffect(()=>{
-    const restore=()=>{setCurrentTab(tabFromLocation());setSelectedAuditUserId('');};restore();
+    const restore=()=>{setCurrentTab(tabFromLocation());setSelectedAuditUserId('');};
     window.addEventListener('popstate',restore);return()=>window.removeEventListener('popstate',restore);
   },[]);
   const usersQueryPending = usersQuery !== loadedUsersQuery;
