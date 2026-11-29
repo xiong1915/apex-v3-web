@@ -14,11 +14,9 @@ export default async function StandingsPage({
 }) {
   const { season: rawSeason } = (await searchParams) || {};
   const season = rawSeason || '2026';
-  const [seasons, overview, drivers, constructors] = await Promise.all([
+  const [seasons, overview] = await Promise.all([
     defaultF1Service.getSeasons(),
     defaultF1Service.getOverview(season),
-    defaultF1Service.getDriverStandings(season),
-    defaultF1Service.getConstructorStandings(season),
   ]);
   const historical = Number(season) < new Date().getUTCFullYear();
   const pre1958 = Number(season) < 1958;
@@ -46,8 +44,8 @@ export default async function StandingsPage({
         />
 
         <StandingsTabs
-          drivers={drivers}
-          constructors={constructors}
+          drivers={overview.driverStandings}
+          constructors={overview.constructorStandings}
           season={season}
           historical={historical}
           pre1958={pre1958}

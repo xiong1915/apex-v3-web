@@ -172,3 +172,29 @@ test('cold outage cools down routine reads without blocking an explicit refresh'
     globalThis.fetch = original;
   }
 });
+
+test('overview does not hold an unavailable constructor table after the upstream recovers', async () => {
+  const { cache, service } = create();
+  const season = '1999';
+  await cache.set('f1:v3:calendar:1999', [{ ...calendar[0], season, round: 1 }], 60);
+  await cache.set('f1:v3:standings:drivers:1999', [{ officialRound: 1 }], 60);
+  await cache.set('f1:v3:results:last:1999', { season, round: 1, winner: { code: 'TEST' } }, 60);
+  const original = globalThis.fetch;
+  let requests = 0;
+  globalThis.fetch = async url => {
+    assert.match(String(url), /1999\/constructorStandings\.json/);
+    if (++requests === 1) throw new Error('Temporary network failure');
+    return Response.json({ MRData: { total: '1', StandingsTable: { StandingsLists: [{
+      season, round: '1', ConstructorStandings: [
+        { position: '1', points: '10', wins: '1', Constructor: { constructorId: 'test', name: 'Test' } }
+      ]
+    }] } } });
+  };
+  try {
+    assert.equal((await service.getOverview(season)).constructorStandings.length, 0);
+    assert.equal((await service.getOverview(season)).constructorStandings[0]?.teamId, 'test');
+    assert.equal(requests, 2);
+  } finally {
+    globalThis.fetch = original;
+  }
+});

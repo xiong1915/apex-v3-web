@@ -448,7 +448,7 @@ export class F1Service {
     const currentMeeting = (!historical && calendar.find(m => Date.parse(m.raceStartUTC) + 4 * 3600000 > now.getTime())) || calendar.at(-1) || {
       meetingId:'tbd',round:0,season,name:'赛程同步中',nameZh:'赛程同步中',country:'',locality:'',circuitId:'unknown',circuitName:'待定',raceStartUTC:'',sessions:[],isSprintWeekend:false
     };
-    return {season, currentMeeting, nextSession: historical ? {session:null,status:'FINISHED' as const,targetUtcMs:null,targetIso:null} : getNextRelevantSession(currentMeeting.sessions || [], now),
+    return {season, calendar, currentMeeting, nextSession: historical ? {session:null,status:'FINISHED' as const,targetUtcMs:null,targetIso:null} : getNextRelevantSession(currentMeeting.sessions || [], now),
       dataSource:result.source, updatedAt:result.fetchedAt, isStale:result.isStale, totalRounds:calendar.length};
   }
 
@@ -665,7 +665,7 @@ export class F1Service {
     };
 
     // 如果数据有效，缓存 60 秒
-    if (dataSource !== 'unavailable') {
+    if (dataSource !== 'unavailable' && constructorsRes.source !== 'unavailable') {
       await this.cache.set(cacheKey, overview, 60);
     }
 
