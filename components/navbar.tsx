@@ -187,10 +187,32 @@ export function Navbar() {
   }, [pathname]);
 
   useEffect(() => {
-    const desktop = window.matchMedia('(min-width: 1101px)');
-    const closeOnDesktop = () => { if (desktop.matches) setMenuOpen(false); };
-    desktop.addEventListener('change', closeOnDesktop);
-    return () => desktop.removeEventListener('change', closeOnDesktop);
+    const desktop = window.matchMedia('(min-width: 768px)');
+    let lastFocused = document.activeElement;
+    const rememberFocus = (event: FocusEvent) => {
+      if (event.target instanceof HTMLElement) lastFocused = event.target;
+    };
+    const closeHiddenMenu = () => {
+      const header = headerRef.current;
+      const focused = document.activeElement === document.body ? lastFocused : document.activeElement;
+      if (desktop.matches) {
+        if (drawerRef.current || focused === toggleRef.current) {
+          const destination = header?.querySelector<HTMLElement>('.nav-link[aria-current="page"]') ??
+            header?.querySelector<HTMLElement>('.nav-brand');
+          destination?.focus();
+        }
+        setMenuOpen(false);
+      } else {
+        if (header?.contains(focused) && focused?.closest('.desktop-nav')) toggleRef.current?.focus();
+        setUserDropdownOpen(false);
+      }
+    };
+    document.addEventListener('focusin', rememberFocus);
+    desktop.addEventListener('change', closeHiddenMenu);
+    return () => {
+      document.removeEventListener('focusin', rememberFocus);
+      desktop.removeEventListener('change', closeHiddenMenu);
+    };
   }, []);
 
   useEffect(() => {
