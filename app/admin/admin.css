@@ -255,3 +255,13 @@ body:has(.admin-shell)>.site-header,body:has(.admin-shell)>.site-footer { displa
 @media(prefers-reduced-transparency:reduce) { .admin-shell :is(.admin-header,.admin-sidebar,.admin-page-heading,.admin-panel,.audit-toolbar,.audit-record,.mobile-admin-bottom-nav) { background:#181c22!important; -webkit-backdrop-filter:none; backdrop-filter:none; } }
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) { .admin-shell :is(.admin-header,.admin-sidebar,.admin-page-heading,.admin-panel,.audit-toolbar,.audit-record,.mobile-admin-bottom-nav) { background:#181c22!important; } }
 @media(prefers-reduced-motion:reduce) { .admin-shell * { transition:none!important; animation:none!important; } }
+
+.admin-system-actions { display:flex; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.admin-system-actions .admin-button { display:inline-flex; align-items:center; }
+.admin-system-details { border-top:1px solid var(--admin-border); margin-top:20px; }
+.admin-system-details summary { min-height:44px; display:flex; align-items:center; gap:8px; cursor:pointer; }
+.admin-system-details summary::before { content:''; width:7px; height:7px; border-right:1px solid currentColor; border-bottom:1px solid currentColor; transform:rotate(-45deg); }
+.admin-system-details[open] summary::before { transform:rotate(45deg); }
+.admin-sync-result { margin-top:16px; }
+.admin-sync-result .admin-notice { margin-bottom:12px; }
+.admin-tabs button > svg { flex:none; }

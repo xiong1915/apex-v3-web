@@ -51,7 +51,7 @@ async function fixtures(context, owner = 'test-owner') {
    aiReads++;
    return r.fulfill({ json: { totalRequests: 24, rateLimitHits: 2, estimatedTokens: 12345, provider: 'deepseek', model: 'deepseek-chat', isConfigured: true, historyStorageConfigured: true, limits: { hourly: 600, perMinute: 15, requestTimeoutSeconds: 25 }, monitoring: { available: true, persistent: true, checkedAt: new Date().toISOString(), ...summarizeMonitor(await monitor.read()) } } });
   }
-  return r.fulfill({ json: endpoint.endsWith('/status') ? { aal: 'aal2' } : { users: [], total: 0, f1: {}, health: {} } });
+  return r.fulfill({ json: endpoint.endsWith('/access') ? { user: { id: owner } } : { users: [], total: 0, f1: {}, health: {} } });
  });
 }
 (async () => {

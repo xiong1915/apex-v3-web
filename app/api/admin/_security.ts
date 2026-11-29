@@ -20,7 +20,7 @@ export function sameOrigin(req: NextRequest): boolean {
 
 export async function adminAccess(req: NextRequest, options?: { requireAal2?: boolean }) {
   if (!isSupabaseConfigured() && !isMockAuthAllowed()) throw new Error('身份服务未配置');
-  return verifyAdminAccess(req, options);
+  return verifyAdminAccess(req, { requireAal2: options?.requireAal2 ?? false });
 }
 
 /** Never allow the SSR cookie session to select a different MFA identity. */
