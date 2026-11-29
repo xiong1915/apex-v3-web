@@ -45,7 +45,7 @@ test('extractClientIp correctly parses Cloudflare cf-connecting-ip and proxy hea
 test('ai-chat-logs correctly records, filters by userId, and calculates pagination', async () => {
   resetMemoryAIChatLogs();
 
-  const userA: RecordAIChatLogInput = {
+  const userA = {
     userId: 'user-uuid-1',
     userEmail: 'user1@example.com',
     userDisplayName: 'Max',
@@ -59,9 +59,9 @@ test('ai-chat-logs correctly records, filters by userId, and calculates paginati
     tokensEstimated: 120,
     durationMs: 1420,
     outcome: 'success'
-  };
+  } satisfies RecordAIChatLogInput & Record<string, unknown>;
 
-  const userB: RecordAIChatLogInput = {
+  const userB = {
     userId: 'user-uuid-2',
     userEmail: 'user2@example.com',
     userDisplayName: 'Charles',
@@ -77,7 +77,7 @@ test('ai-chat-logs correctly records, filters by userId, and calculates paginati
     tokensEstimated: 250,
     durationMs: 1850,
     outcome: 'success'
-  };
+  } satisfies RecordAIChatLogInput & Record<string, unknown>;
 
   await recordAIChatLog(userA);
   await recordAIChatLog(userB);
@@ -86,12 +86,14 @@ test('ai-chat-logs correctly records, filters by userId, and calculates paginati
   const allLogs = await getAdminAIChatLogs({ limit: 10 });
   assert.equal(allLogs.total, 2);
   assert.equal(allLogs.logs.length, 2);
+  for (const log of allLogs.logs) {
+    for (const field of ['clientIp', 'userAgent', 'deviceInfo', 'messages', 'response']) {
+      assert.equal(Object.hasOwn(log, field), false);
+    }
+  }
   // 最新的排在最前面 (userB 后录入)
   assert.equal(allLogs.logs[0].userId, 'user-uuid-2');
-  assert.equal(allLogs.logs[0].clientIp, '223.104.45.67');
-  assert.equal(allLogs.logs[0].messages.length, 3);
   assert.equal(allLogs.logs[1].userId, 'user-uuid-1');
-  assert.equal(allLogs.logs[1].clientIp, '114.242.25.10');
 
   // 2. 按特定 userId 筛选
   const user1Logs = await getAdminAIChatLogs({ userId: 'user-uuid-1' });
@@ -99,8 +101,6 @@ test('ai-chat-logs correctly records, filters by userId, and calculates paginati
   assert.equal(user1Logs.logs[0].userId, 'user-uuid-1');
   assert.equal(user1Logs.logs[0].userDisplayName, 'Max');
   assert.equal(user1Logs.logs[0].userEmail, 'user1@example.com');
-  assert.equal(user1Logs.logs[0].clientIp, '114.242.25.10');
-  assert.equal(user1Logs.logs[0].response, '2026赛季澳大利亚大奖赛由勒克莱尔夺得冠军。');
 
   // 3. 不存在的用户
   const emptyLogs = await getAdminAIChatLogs({ userId: 'user-uuid-999' });

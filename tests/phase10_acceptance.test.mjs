@@ -156,7 +156,7 @@ test('Phase 10 专项验收与严谨性核验', async (t) => {
     assert.ok(!systemSource.includes('storageInfo.provider'), '完全移除存储引擎信息');
     assert.ok(!systemSource.includes('ADMIN_TOKEN'), '完全移除临时管理员弱口令查询');
     assert.ok(!systemSource.includes('admin?: string'), '移除 searchParams 调试入口');
-    assert.ok(systemSource.includes('系统可用性与服务检查'), '仅保留健康检查展示');
+    assert.ok(systemSource.includes('数据与服务状态'), '公开页提供数据与服务状态');
   });
 
   await t.test('7. 下线积分试算工具并保留活动表单可访问名称', () => {

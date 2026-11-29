@@ -1,4 +1,4 @@
-import { trustedClientBucket, extractClientIp } from '@/lib/auth/client-ip';
+import { trustedClientBucket } from '@/lib/auth/client-ip';
 import { recordAIChatLog } from '@/lib/admin/ai-chat-logs';
 import { after } from 'next/server';
 import { NextRequest, NextResponse } from 'next/server';
@@ -113,25 +113,13 @@ export async function POST(req: NextRequest) {
     }
 
     const clientIp = trustedClientBucket(req.headers);
-    const realIp = extractClientIp(req.headers);
-    const userAgent = req.headers.get('user-agent') || undefined;
+    const displayName = [user.user_metadata?.full_name, user.user_metadata?.name]
+      .find((value): value is string => typeof value === 'string' && value.trim().length > 0);
     const body = await req.json().catch(() => null);
 
     if (!body) {
       return NextResponse.json({ error: '无效的 JSON 请求体' }, { status: 400 });
     }
-
-    const rawSignals = (body?.deviceSignals && typeof body.deviceSignals === 'object') ? body.deviceSignals : {};
-    const country = req.headers.get('cf-ipcountry') || undefined;
-    const acceptLanguage = req.headers.get('accept-language')?.split(',')[0] || undefined;
-    const deviceInfo = {
-      ...rawSignals,
-      language: rawSignals.language || acceptLanguage,
-      country: rawSignals.country || country,
-      secChUa: req.headers.get('sec-ch-ua') || undefined,
-      secChUaPlatform: req.headers.get('sec-ch-ua-platform')?.replace(/"/g, '') || undefined,
-      secChUaMobile: req.headers.get('sec-ch-ua-mobile') === '?1'
-    };
 
     let messages: AIMessage[] = [];
     if (Array.isArray(body.messages)) {
@@ -205,7 +193,7 @@ export async function POST(req: NextRequest) {
       const stream = new ReadableStream({
         async start(controller) {
           const encoder = new TextEncoder();
-          let collectedText = '';
+          let outputChars = 0;
           let completed = false;
           let failed = false;
           let estTokens = 0;
@@ -213,7 +201,7 @@ export async function POST(req: NextRequest) {
             for await (const chunk of defaultAIOrchestrator.streamAnswer(messages, clientIp, abortController.signal)) {
               if (abortController.signal.aborted) break;
               if (chunk.type === 'delta' && chunk.content) {
-                collectedText += chunk.content;
+                outputChars += chunk.content.length;
               }
               if (chunk.type === 'done') completed = true;
               if (chunk.type === 'error') failed = true;
@@ -224,7 +212,7 @@ export async function POST(req: NextRequest) {
               controller.enqueue(encoder.encode('data: [DONE]\n\n'));
               // 统计 Token 用量
               const inChars = messages.reduce((acc, m) => acc + (m.content?.length || 0), 0);
-              const outChars = collectedText.length;
+              const outChars = outputChars;
               estTokens = Math.ceil(inChars / 2) + Math.ceil(outChars / 2);
               after(() => recordAITokenUsage(estTokens).catch(() => {}));
             }
@@ -243,12 +231,7 @@ export async function POST(req: NextRequest) {
             after(() => recordAIChatLog({
               userId: user.id,
               userEmail: user.email || '未绑定邮箱',
-              userDisplayName: (user.user_metadata?.full_name as string) || (user.user_metadata?.name as string) || undefined,
-              clientIp: realIp,
-              userAgent,
-              deviceInfo,
-              messages,
-              response: collectedText,
+              userDisplayName: displayName,
               model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
               tokensEstimated: estTokens,
               durationMs,
@@ -286,12 +269,7 @@ export async function POST(req: NextRequest) {
       after(() => recordAIChatLog({
         userId: user.id,
         userEmail: user.email || '未绑定邮箱',
-        userDisplayName: (user.user_metadata?.full_name as string) || (user.user_metadata?.name as string) || undefined,
-        clientIp: realIp,
-        userAgent,
-        deviceInfo,
-        messages,
-        response: result.reply || '',
+        userDisplayName: displayName,
         model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
         tokensEstimated: estTokens,
         durationMs,
@@ -305,12 +283,7 @@ export async function POST(req: NextRequest) {
       after(() => recordAIChatLog({
         userId: user.id,
         userEmail: user.email || '未绑定邮箱',
-        userDisplayName: (user.user_metadata?.full_name as string) || (user.user_metadata?.name as string) || undefined,
-        clientIp: realIp,
-        userAgent,
-        deviceInfo,
-        messages,
-        response: '',
+        userDisplayName: displayName,
         model: process.env.DEEPSEEK_MODEL || 'deepseek-chat',
         tokensEstimated: 0,
         durationMs,

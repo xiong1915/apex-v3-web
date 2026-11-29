@@ -40,12 +40,12 @@ test('user count includes every page and a failed later page never returns a par
   const users = Array.from({ length: 201 }, (_, i) => ({ id: String(i), created_at: '2026-01-01', app_metadata: {} }));
   const deps = {
     '@/lib/auth/config': { ...config, AUTH_CONFIG: { ...config.AUTH_CONFIG, supabaseServiceRoleKey: 'test', supabaseUrl: 'https://auth.test' } },
-    '@supabase/supabase-js': { createClient: () => ({ auth: { admin: { listUsers: async ({ page, perPage } = {}) => ({ data: { users: users.slice(((page || 1) - 1) * (perPage || 50), (page || 1) * (perPage || 50)) }, error: null }) } } }) },
+    '@supabase/supabase-js': { createClient: () => ({ from: () => ({ select: () => ({ in: async () => ({ data: [], error: null }) }) }), auth: { admin: { listUsers: async ({ page, perPage } = {}) => ({ data: { users: users.slice(((page || 1) - 1) * (perPage || 50), (page || 1) * (perPage || 50)) }, error: null }) } } }) },
   };
   const actual = await service(deps).getAdminUsers();
   assert.equal(actual.total, 201);
   assert.equal(actual.users.length, 201);
-  deps['@supabase/supabase-js'].createClient = () => ({ auth: { admin: { listUsers: async ({ page } = {}) => page > 1 ? { error: new Error('storage down') } : { data: { users: users.slice(0, 200) } } } } });
+  deps['@supabase/supabase-js'].createClient = () => ({ from: () => ({ select: () => ({ in: async () => ({ data: [], error: null }) }) }), auth: { admin: { listUsers: async ({ page } = {}) => page > 1 ? { error: new Error('storage down') } : { data: { users: users.slice(0, 200) } } } } });
   await assert.rejects(() => service(deps).getAdminUsers());
 });
 test('AI storage outage never reports zero counters', async () => {

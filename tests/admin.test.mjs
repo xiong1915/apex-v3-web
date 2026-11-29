@@ -115,8 +115,11 @@ test('APEX Control 权限安全与管理后台功能测试', async (t) => {
   await t.test('5. F1 手动同步隔离：严禁触发飞书提醒，30 秒冷却防刷', async () => {
     // 第一次触发同步
     const syncRes1 = await executeAdminF1Sync();
-    assert.equal(syncRes1.success, true);
+    assert.equal(syncRes1.success, ['success', 'partial'].includes(syncRes1.outcome));
     assert.ok(syncRes1.details);
+    const sources = Object.values(syncRes1.details.summary);
+    assert.equal(sources.length, 4);
+    assert.equal(syncRes1.success, sources.some(source => source.success));
     assert.equal(syncRes1.details.feishuNotificationSuppressed, true, '必须严禁触发飞书提醒');
 
     // 紧接着第二次触发（冷却期内）

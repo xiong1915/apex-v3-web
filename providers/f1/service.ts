@@ -452,6 +452,11 @@ export class F1Service {
       dataSource:result.source, updatedAt:result.fetchedAt, isStale:result.isStale, totalRounds:calendar.length};
   }
 
+  async invalidateOverview(season: string): Promise<void> {
+    await this.overviewInFlight.get(season)?.catch(() => undefined);
+    await this.cache.delete(`f1:v3:overview:${season}`);
+  }
+
   async getOverview(season: string = '2026'): Promise<F1Overview> {
     const pending = this.overviewInFlight.get(season);
     if (pending) return pending;

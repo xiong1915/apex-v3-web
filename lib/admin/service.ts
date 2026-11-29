@@ -2,7 +2,7 @@
 // APEX Control 私人后台业务中枢 (聚合真实系统数据、用户、AI监控及 F1 调度)
 
 import { defaultF1Service } from '@/providers/f1/service';
-import { getStorageInfo, getCacheStore } from '@/lib/storage';
+import { getStorageInfo, getCacheStore, getRateLimitStore } from '@/lib/storage';
 import { BUILD_ID, BUILD_ENV, BUILD_TIMESTAMP } from '@/lib/build-info';
 import { isSupabaseConfigured, isMockAuthAllowed, isValidUuid, AUTH_CONFIG } from '@/lib/auth/config';
 import { mockAuthManager } from '@/lib/auth/mock';
@@ -11,7 +11,7 @@ import { providerConfiguration, readAIMonitor } from './ai-monitor';
 export interface AdminOverview {
   health: {
     status: 'healthy' | 'degraded' | 'offline';
-    apiUptime: boolean;
+
     storageConnected: boolean;
     storageProvider: string;
     checkedAt: string;
@@ -25,6 +25,8 @@ export interface AdminOverview {
   f1: {
     season: string;
     lastSyncTime?: string;
+    lastAttemptAt?: string;
+    source?: string;
     upstreamSyncSuccess?: boolean;
     isStale?: boolean;
     syncCutoffDesc?: string;
@@ -56,15 +58,13 @@ export interface AdminAIMetrics {
   historyStorageConfigured: boolean;
 }
 
-// 内存单例用于本地审计与冷却控制
-let lastSyncTimestamp = 0;
-const SYNC_COOLDOWN_MS = 30 * 1000; // 30 秒冷却防刷保护
 
 export async function getAdminOverview(): Promise<AdminOverview> {
+  const season = getAdminF1Season();
   const storageInfo = getStorageInfo();
   const cache = getCacheStore();
   const [f1Result, storageResult] = await Promise.allSettled([
-    defaultF1Service.getOverview(),
+    defaultF1Service.getOverview(season),
     cache.getStrict ? cache.getStrict('stats:ai:last_request_time') : cache.get('stats:ai:last_request_time'),
   ]);
   const overview = f1Result.status === 'fulfilled' ? f1Result.value : null;
@@ -75,7 +75,7 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   return {
     health: {
       status: !f1Available ? 'offline' : healthy ? 'healthy' : 'degraded',
-      apiUptime: true,
+
       storageConnected,
       storageProvider: storageInfo.detail || storageInfo.provider,
       checkedAt: new Date().toISOString()
@@ -87,8 +87,10 @@ export async function getAdminOverview(): Promise<AdminOverview> {
       vercelEnv: process.env.VERCEL_ENV || BUILD_ENV
     },
     f1: {
-      season: overview?.season || '2026',
-      lastSyncTime: overview?.updatedAt || overview?.respondedAt,
+      season: overview?.season || season,
+      lastSyncTime: overview?.updatedAt,
+      lastAttemptAt: overview?.syncStatus?.lastAttemptAt,
+      source: overview?.dataSource,
       upstreamSyncSuccess: overview?.upstreamSyncSuccess,
       isStale: overview?.isStale,
       syncCutoffDesc: overview?.standingsCutoffDesc,
@@ -97,65 +99,87 @@ export async function getAdminOverview(): Promise<AdminOverview> {
   };
 }
 
-export async function getAdminUsers(): Promise<{ total: number; users: AdminUserItem[] }> {
-  // 1. 如果配置了 Supabase Service Role Key
+export interface AdminUserQuery {
+  page: number;
+  search: string;
+  verification: 'all' | 'verified' | 'pending';
+}
+const adminUsersPageSize = 20;
+
+export async function getAdminUsers(query?: AdminUserQuery): Promise<{ total: number; users: AdminUserItem[]; hasNext?: boolean }> {
+  const search = query?.search.trim().toLowerCase();
+  const matches = (user: AdminUserItem) =>
+    (!search || [user.id, user.email, user.displayName].some(value => value?.toLowerCase().includes(search))) &&
+    (!query || query.verification === 'all' || user.isVerified === (query.verification === 'verified'));
+  const offset = query ? (query.page - 1) * adminUsersPageSize : 0;
   if (isSupabaseConfigured() && AUTH_CONFIG.supabaseServiceRoleKey) {
     try {
       const { createClient } = await import('@supabase/supabase-js');
       const supabaseAdmin = createClient(AUTH_CONFIG.supabaseUrl, AUTH_CONFIG.supabaseServiceRoleKey);
-      const allUsers = new Map<string, AdminUserItem>();
-      const perPage = 200;
-      for (let page = 1; ; page++) {
+      const readPage = async (page: number, perPage: number) => {
         const { data, error } = await supabaseAdmin.auth.admin.listUsers({ page, perPage });
         if (error || !Array.isArray(data?.users)) throw new Error('用户目录暂不可用');
-        let profileMap = new Map<string, { display_name?: string; avatar_path?: string }>();
-        try {
-          const { data: profiles } = await supabaseAdmin.from('profiles').select('id, display_name, avatar_path');
-          if (profiles) {
-            for (const p of profiles) {
-              profileMap.set(p.id, { display_name: p.display_name, avatar_path: p.avatar_path });
-            }
-          }
-        } catch (_) {}
-        const users = data.users.map(u => {
-          const prof = profileMap.get(u.id);
+        const ids = data.users.map(user => user.id);
+        const profileMap = new Map<string, { display_name?: string; avatar_path?: string }>();
+        if (ids.length) {
+          const { data: profiles, error: profileError } = await supabaseAdmin
+            .from('profiles').select('id, display_name, avatar_path').in('id', ids);
+          if (profileError) throw new Error('用户资料暂不可用');
+          for (const profile of profiles ?? []) profileMap.set(profile.id, profile);
+        }
+        const users = data.users.map(user => {
+          const profile = profileMap.get(user.id);
+          const displayName = [profile?.display_name, user.user_metadata?.full_name, user.user_metadata?.name]
+            .find((value): value is string => typeof value === 'string' && value.trim().length > 0);
           return {
-            id: u.id,
-            email: u.email || '未绑定邮箱',
-            displayName: prof?.display_name || (u.user_metadata?.full_name as string) || (u.user_metadata?.name as string) || undefined,
-            avatarPath: prof?.avatar_path || undefined,
-            isVerified: Boolean(u.email_confirmed_at),
-            provider: (u.app_metadata?.provider as string) || (u.app_metadata?.providers?.[0] as string) || 'email',
-            role: (AUTH_CONFIG.adminUserId && isValidUuid(AUTH_CONFIG.adminUserId) && u.id === AUTH_CONFIG.adminUserId) ? '专属管理员' : '普通用户',
-            createdAt: u.created_at
+            id: user.id,
+            email: user.email || '未绑定邮箱',
+            displayName,
+            avatarPath: profile?.avatar_path,
+            isVerified: Boolean(user.email_confirmed_at),
+            provider: (user.app_metadata?.provider as string) || (user.app_metadata?.providers?.[0] as string) || 'email',
+            role: (AUTH_CONFIG.adminUserId && isValidUuid(AUTH_CONFIG.adminUserId) && user.id === AUTH_CONFIG.adminUserId) ? '专属管理员' : '普通用户',
+            createdAt: user.created_at
           };
         });
-        const previousCount = allUsers.size;
-        users.forEach(u => allUsers.set(u.id, u));
-        if (data.users.length < perPage) return { total: allUsers.size, users: [...allUsers.values()] };
-        if (allUsers.size === previousCount || page >= 1000) throw new Error('用户目录分页异常');
+        return { users, total: data.total };
+      };
+      if (query && !search && query.verification === 'all') {
+        const page = await readPage(query.page, adminUsersPageSize);
+        const total = page.total || (page.users.length ? offset + page.users.length : 0);
+        return { ...page, total, hasNext: page.total ? offset + page.users.length < total : page.users.length === adminUsersPageSize };
       }
-    } catch (e) {
+      const all = new Map<string, AdminUserItem>();
+      const batchSize = 200;
+      for (let page = 1; page <= 1000; page++) {
+        const batch = await readPage(page, batchSize);
+        const previousSize = all.size;
+        for (const user of batch.users) all.set(user.id, user);
+        if (batch.users.length < batchSize || (batch.total && all.size >= batch.total)) {
+          const filtered = [...all.values()].filter(matches);
+          return query
+            ? { total: filtered.length, users: filtered.slice(offset, offset + adminUsersPageSize), hasNext: offset + adminUsersPageSize < filtered.length }
+            : { total: filtered.length, users: filtered };
+        }
+        if (all.size === previousSize) break;
+      }
+      throw new Error('用户目录分页异常');
+    } catch {
       throw new Error('用户目录暂不可用，请稍后重试');
     }
   }
-
-  // 生产环境下禁止返回任何 Mock 用户数据
-  if (!isMockAuthAllowed()) {
-    throw new Error('用户管理服务未配置，暂不可用');
-  }
-
-  // 2. 本地测试 Mock 数据源
-  const mockUsers = mockAuthManager.getAllUsers().map(u => ({
-    id: u.id,
-    email: u.email,
-    isVerified: Boolean(u.email_confirmed_at),
-    provider: u.app_metadata?.providers?.[0] || 'email',
-    role: (AUTH_CONFIG.adminUserId && isValidUuid(AUTH_CONFIG.adminUserId) && u.id === AUTH_CONFIG.adminUserId) ? '专属管理员' : '普通用户',
-    createdAt: u.created_at
-  }));
-
-  return { total: mockUsers.length, users: mockUsers };
+  if (!isMockAuthAllowed()) throw new Error('用户管理服务未配置，暂不可用');
+  const mockUsers = mockAuthManager.getAllUsers().map(user => ({
+    id: user.id,
+    email: user.email,
+    isVerified: Boolean(user.email_confirmed_at),
+    provider: user.app_metadata?.providers?.[0] || 'email',
+    role: (AUTH_CONFIG.adminUserId && isValidUuid(AUTH_CONFIG.adminUserId) && user.id === AUTH_CONFIG.adminUserId) ? '专属管理员' : '普通用户',
+    createdAt: user.created_at
+  })).filter(matches);
+  return query
+    ? { total: mockUsers.length, users: mockUsers.slice(offset, offset + adminUsersPageSize), hasNext: offset + adminUsersPageSize < mockUsers.length }
+    : { total: mockUsers.length, users: mockUsers };
 }
 
 export async function recordAIRateLimitHit(): Promise<void> {
@@ -211,21 +235,29 @@ export async function getAdminAIMetrics(): Promise<AdminAIMetrics> {
   };
 }
 
-export async function executeAdminF1Sync(): Promise<{ success: boolean; message: string; cooldownRemaining?: number; details?: any }> {
-  const now = Date.now();
-  if (now - lastSyncTimestamp < SYNC_COOLDOWN_MS) {
-    const remainingSec = Math.ceil((SYNC_COOLDOWN_MS - (now - lastSyncTimestamp)) / 1000);
-    return {
-      success: false,
-      message: `操作过于频繁，请等待 ${remainingSec} 秒冷却后再触发同步`,
-      cooldownRemaining: remainingSec
-    };
-  }
+export type SyncOutcome = 'success' | 'partial' | 'snapshot' | 'failure';
+export interface AdminSyncResult {
+  success: boolean;
+  outcome: SyncOutcome;
+  message: string;
+  cooldownRemaining?: number;
+  details?: {
+    feishuNotificationSuppressed: true;
+    summary: Record<string, { success: boolean; source?: string; updatedAt?: string; reason?: string }>;
+  };
+}
+export function getAdminF1Season(): string {
+  return String(new Date().getUTCFullYear());
+}
 
-  lastSyncTimestamp = now;
-
+export async function executeAdminF1Sync(): Promise<AdminSyncResult> {
   try {
-    const season = '2026';
+    const gate = await getRateLimitStore().checkRateLimit('admin:f1:sync', 1, 30);
+    if (!gate.allowed) {
+      const cooldownRemaining = Math.max(1, Math.ceil((gate.resetAt - Date.now()) / 1000));
+      return { success: false, outcome: 'failure', message: '同步操作冷却中，请稍后重试', cooldownRemaining };
+    }
+    const season = getAdminF1Season();
     const operations = [
       ['calendar', () => defaultF1Service.getCalendarResult(season, true)],
       ['drivers', () => defaultF1Service.getDriverStandingsResult(season, true)],
@@ -234,6 +266,7 @@ export async function executeAdminF1Sync(): Promise<{ success: boolean; message:
     ] as const;
 
     const completed = await Promise.allSettled(operations.map(([, run]) => run()));
+    await defaultF1Service.invalidateOverview(season);
     const summary = Object.fromEntries(
       completed.map((result, i) => [
         operations[i][0],
@@ -243,11 +276,20 @@ export async function executeAdminF1Sync(): Promise<{ success: boolean; message:
       ])
     );
 
-    const isAllOk = Object.values(summary).every(r => r.success);
-
+    const results = Object.values(summary);
+    const refreshed = results.filter(row => row.success).length;
+    const outcome: SyncOutcome = refreshed === results.length ? 'success' : refreshed > 0 ? 'partial' :
+      results.some(row => 'source' in row && (row.source === 'lkg' || row.source === 'cache')) ? 'snapshot' : 'failure';
+    const messages: Record<SyncOutcome, string> = {
+      success: '四项赛事数据均已同步',
+      partial: '部分赛事数据已同步，请查看各项结果',
+      snapshot: '上游同步未成功，继续使用已有快照',
+      failure: '上游同步失败，本次没有可用赛事数据'
+    };
     return {
-      success: true,
-      message: isAllOk ? '全量 2026 赛季数据同步完成' : '部分上游数据已同步，其余采用已有快照安全保障',
+      success: outcome === 'success' || outcome === 'partial',
+      outcome,
+      message: messages[outcome],
       details: {
         feishuNotificationSuppressed: true, // 严禁触发任何飞书提醒
         summary
@@ -256,7 +298,8 @@ export async function executeAdminF1Sync(): Promise<{ success: boolean; message:
   } catch (err: any) {
     return {
       success: false,
-      message: err.message || '执行数据同步时发生异常'
+      outcome: 'failure',
+      message: '执行数据同步时发生异常'
     };
   }
 }

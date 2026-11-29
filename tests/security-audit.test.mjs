@@ -161,7 +161,7 @@ test('APEX V3 紧急认证安全修复全面审查', async (t) => {
     assert.equal(authRes3.status, 403);
   });
 
-  await t.test('3. 管理后台必须强制校验真实 AAL2 TOTP 双重验证', async () => {
+  await t.test('3. 管理后台接受已验证的管理员登录，显式 AAL2 检查仍有效', async () => {
     AUTH_CONFIG.adminUserId = VALID_ADMIN_UUID;
 
     // 管理员真实 UUID，但当前仅处于 aal1 级别
@@ -195,9 +195,9 @@ test('APEX V3 紧急认证安全修复全面审查', async (t) => {
     assert.equal(authAal1.status, 403);
     assert.match(authAal1.message, /AAL2|TOTP/);
 
-    // 管理员 overview 接口调用必须返回 403
     const resOverview = await adminOverviewHandler(reqAal1);
-    assert.equal(resOverview.status, 403, 'Admin Overview 接口必须强制拦截 AAL1');
+    assert.equal(resOverview.status, 200, '后台允许已验证且 UUID 匹配的管理员使用普通登录');
+    assert.match(resOverview.headers.get('cache-control') || '', /private.*no-store/);
 
     // 升级为 aal2
     const adminAal2Session = {

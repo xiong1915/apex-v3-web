@@ -26,7 +26,7 @@ export function AdminAIMonitor({
   setAutomatic: (value: boolean) => void;
   users?: Array<{ id: string; email: string; displayName?: string }>;
   initialUserId?: string;
-  onUnauthorized?:()=>void;
+  onUnauthorized?:(status:number)=>void;
 }) {
   const [viewMode, setViewMode] = useState<'logs' | 'metrics'>(initialUserId?'logs':'metrics');
   const [onlyErrors, setOnlyErrors] = useState(false);
@@ -54,8 +54,8 @@ export function AdminAIMonitor({
 
   return (
     <div className="ai-monitor-panel">
-      <nav className="admin-subnav" aria-label="AI 管理视图"><button type="button" onClick={()=>setViewMode('metrics')} aria-pressed={viewMode==='metrics'}>运行指标</button><button type="button" onClick={()=>setViewMode('logs')} aria-pressed={viewMode==='logs'}>对话记录</button></nav>
-      {/* 视图一：AI 对话审计明细 (真实 IP、完整上下文、用户维度) */}
+      <nav className="admin-subnav" aria-label="AI 管理视图"><button type="button" onClick={()=>setViewMode('metrics')} aria-pressed={viewMode==='metrics'}>运行指标</button><button type="button" onClick={()=>setViewMode('logs')} aria-pressed={viewMode==='logs'}>请求记录</button></nav>
+      {/* 视图一：AI 请求元数据 */}
       {viewMode === 'logs' && (
         <AdminAIChatLogs users={users} initialUserId={initialUserId} onUnauthorized={onUnauthorized}/>
       )}
@@ -67,7 +67,7 @@ export function AdminAIMonitor({
             <div>
               <span className="eyebrow">AI 运行监控</span>
               <h2>运行指标</h2>
-              <p>调用结果、耗时和用量；对话内容在「对话记录」中查询。</p>
+              <p>查看请求结果、耗时和用量。</p>
             </div>
             <div className="monitor-actions">
               <label>
@@ -95,7 +95,7 @@ export function AdminAIMonitor({
                   <p>{data.isConfigured ? '服务凭据已配置' : '服务凭据未配置'} · 配置状态不代表实时可用性</p>
                 </div>
                 <div>
-                  <small>审计持久化</small>
+                  <small>会话历史存储</small>
                   <strong>{data.historyStorageConfigured ? '持久存储已配置' : '持久存储未配置'}</strong>
                   <p>配置状态不代表本次读写已验证。</p>
                 </div>

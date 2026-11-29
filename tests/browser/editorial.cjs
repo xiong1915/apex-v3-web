@@ -118,23 +118,16 @@ const widths = [320, 375, 390, 768, 1440, 1920];
   await page.getByRole('button', { name: '重试', exact: true }).waitFor();
   await page.screenshot({ path: path.join(out, 'ai-error-local-fixture.png') });
   await page.route('**/api/admin/**', r => {
-   const isEnroll = new URL(r.request().url()).pathname.endsWith('/enroll');
-   assert.equal(r.request().method(), isEnroll ? 'POST' : 'GET', 'only explicit local MFA enrollment fixture may POST');
+   assert.equal(r.request().method(), 'GET');
    const endpoint = new URL(r.request().url()).pathname;
-   return r.fulfill({ json: endpoint.endsWith('/status') ? { aal: 'aal2' } : endpoint.endsWith('/enroll') ? { verified: true } : { users: [], total: 0, f1: {}, ai: {}, health: {} } });
+   return r.fulfill({ json: endpoint.endsWith('/access') ? { user: { id: 'local-admin' } } : { users: [], total: 0, f1: {}, ai: {}, health: {} } });
   });
   await capture('admin-local-fixture', '/admin');
   for (const [name, label] of [['users', '用户管理'], ['ai', 'AI 监控与用量'], ['f1', 'F1 数据调度']]) {
    await page.getByRole('button', { name: new RegExp(label) }).first().click();
    await page.screenshot({ path: path.join(out, `admin-${name}-local-fixture.png`) });
   }
-  await page.route('**/api/admin/mfa/status', r => r.fulfill({ json: { aal: 'aal1' } }));
-  await page.reload();
-  await page.getByRole('button', {name:'TOTP 绑定 / 验证',exact:true}).click();
-  const code = page.locator('input[autocomplete="one-time-code"]');
-  await code.waitFor(); await code.fill('123456');
-  assert.equal(await code.evaluate(e => getComputedStyle(e).color), 'rgb(245, 247, 250)');
-  await page.screenshot({ path: path.join(out, 'admin-mfa-local-fixture.png') });
+  await page.locator('.admin-workspace').waitFor();
   results.checks.push('local-only AI streaming and admin layout fixtures; no real account writes');
   assert.deepEqual(results.errors, []);
   fs.writeFileSync(path.join(out, 'acceptance.json'), JSON.stringify(results, null, 2));

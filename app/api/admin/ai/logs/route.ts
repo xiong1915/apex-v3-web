@@ -1,5 +1,5 @@
 // app/api/admin/ai/logs/route.ts
-// APEX Control 私人管理后台 AI 对话记录与审计查询接口
+// APEX Control AI 请求运维记录
 
 import { NextRequest } from 'next/server';
 import { adminAccess, adminJson } from '../../_security';
@@ -19,8 +19,7 @@ export async function GET(req: NextRequest) {
 
     const data = await getAdminAIChatLogs({ userId, limit, offset });
     return adminJson(data);
-  } catch (error: any) {
-    console.error('[Admin AI Logs API] Error:', error);
-    return adminJson({ error: 'AI 对话审计记录读取失败，请稍后重试' }, 503);
+  } catch {
+    return adminJson({ error: 'AI 请求记录读取失败，请稍后重试' }, 503);
   }
 }
