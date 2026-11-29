@@ -1,6 +1,6 @@
 import { Paddock } from '@/components/paddock';
 import { RaceCockpit } from '@/components/race-cockpit';
-import { Suspense } from 'react';
+import { cache, Suspense } from 'react';
 import Link from 'next/link';
 import { defaultF1Service } from '@/providers/f1/service';
 import { RaceCover } from '@/components/race-cover';
@@ -12,32 +12,36 @@ import { formatBeijingDisplay } from '@/lib/f1/time';
 import { RaceStateService } from '@/lib/f1/race-state';
 
 export const revalidate = 60;
+const loadCover = cache(() => defaultF1Service.getRaceCover());
+const loadDrivers = cache(() => defaultF1Service.getDriverStandingsResult());
+const loadTeams = cache(() => defaultF1Service.getConstructorStandingsResult());
+const loadLastRace = cache(() => defaultF1Service.getLastRaceResultResult());
+const loadRaceResult = cache((season: string, round: number) => defaultF1Service.getRaceResult(season, round));
 async function MyPaddock() {
- const [teams,drivers,last]=await Promise.all([defaultF1Service.getConstructorStandingsResult(),defaultF1Service.getDriverStandingsResult(),defaultF1Service.getLastRaceResultResult()]);
- const recent=last.data?await defaultF1Service.getRaceResult(last.data.season,last.data.round):[];
+ const [teams,drivers,last]=await Promise.all([loadTeams(),loadDrivers(),loadLastRace()]);
+ const recent=last.data?await loadRaceResult(last.data.season,last.data.round):[];
  const source=(value:string)=>({live:'上游数据',cache:'缓存快照',lkg:'上次可用快照',unavailable:'暂不可用'}[value]||'来源待核实');
  const note=`车队积分：${source(teams.source)}${teams.fetchedAt?` · ${formatBeijingDisplay(teams.fetchedAt)}`:''}；车手积分：${source(drivers.source)}${drivers.fetchedAt?` · ${formatBeijingDisplay(drivers.fetchedAt)}`:''}。最近正赛：${source(last.source)}。`;
  return <Paddock teams={teams.data.map(t=>({teamId:t.teamId,rank:t.rank,points:t.points,name:t.name,officialRound:t.officialRound,snapshotSession:t.snapshotSession}))} drivers={drivers.data.map(d=>({driverId:d.driverId,teamId:d.teamId,name:d.name,rank:d.rank,points:d.points,officialRound:d.officialRound,snapshotSession:d.snapshotSession}))} recent={recent.map(r=>({driverId:r.driverId,driverName:r.driverName,constructorId:r.constructorId,position:r.position,points:r.points,status:r.status}))} recentRound={last.data?.round} note={note}/>;
 }
 async function Cockpit() {
- const {currentMeeting:meeting}=await defaultF1Service.getRaceCover();
+ const {currentMeeting:meeting}=await loadCover();
  const now=Date.now();
  const due=(type:string)=>meeting.sessions.some(session=>session.type===type&&Date.parse(session.startTimeUTC)<=now);
- const [race,qualifying,sprint]=await Promise.all([due('race')?defaultF1Service.getRaceResult(meeting.season,meeting.round):[],due('qualifying')?defaultF1Service.getQualifyingResult(meeting.season,meeting.round):[],due('sprint')?defaultF1Service.getSprintResult(meeting.season,meeting.round):[]]);
+ const [race,qualifying,sprint]=await Promise.all([due('race')?loadRaceResult(meeting.season,meeting.round):[],due('qualifying')?defaultF1Service.getQualifyingResult(meeting.season,meeting.round):[],due('sprint')?defaultF1Service.getSprintResult(meeting.season,meeting.round):[]]);
  return <RaceCockpit meeting={meeting} race={race.map(r=>({position:r.position,driverId:r.driverId,driverName:r.driverName,points:r.points}))} qualifying={qualifying.map(r=>({position:r.position,driverId:r.driverId,driverName:r.driverName}))} sprint={sprint.map(r=>({position:r.position,driverId:r.driverId,driverName:r.driverName,points:r.points}))}/>;
 }
 async function Cover() {
- const overview = await defaultF1Service.getRaceCover();
+ const overview = await loadCover();
  return <RaceCover overview={overview} serverTimeMs={Date.now()} seasonEnded={overview.totalRounds>0 && overview.currentMeeting.round===overview.totalRounds && RaceStateService.evaluateMeeting(overview.currentMeeting).state==='WEEKEND_FINISHED'}/>;
 }
 async function Championship() {
- const [drivers,teams]=await Promise.all([defaultF1Service.getDriverStandingsResult(),defaultF1Service.getConstructorStandingsResult()]);
+ const [drivers,teams]=await Promise.all([loadDrivers(),loadTeams()]);
  const driverStandings=drivers.data,constructorStandings=teams.data,season=String(new Date().getUTCFullYear());
  return <>  <section className="editorial-section paper-section"><div className="container championship-spread"><div className="championship-context"><span className="eyebrow">锦标赛 · {season}</span><h2>积分背后的较量</h2><p>车手与车队积分，呈现每一站之后的争冠格局。所有排名依据当前可用数据，不推测未公布的结果。</p><Link href="/standings" className="text-link">完整积分榜 ↗</Link><p className="data-note">{driverStandings[0]?.officialRound?`第 ${driverStandings[0].officialRound} 站积分快照；场次范围请查看完整积分榜`:'积分统计范围待核实'}</p></div><ChampionshipBattle drivers={driverStandings.slice(0,5).map(d=>({id:d.driverId||d.code,rank:d.rank,name:d.name,detail:d.team,points:d.points,href:`/drivers/${d.driverId||d.code.toLowerCase()}`}))} teams={constructorStandings.slice(0,5).map(t=>({id:t.teamId,rank:t.rank,name:t.name,detail:t.nameEn,points:t.points,href:`/teams/${t.teamId}`}))}/></div></section></>;
 }
 async function CalendarAndTools() {
- const [cover,calendar]=await Promise.all([defaultF1Service.getRaceCover(),defaultF1Service.getCalendar()]);
- const meeting=cover.currentMeeting,season=cover.season;
+ const {currentMeeting:meeting,season,calendar}=await loadCover();
  const upcoming=calendar.filter(r=>r.round>meeting.round).slice(0,3);
  return <>
   <section className="editorial-section"><div className="container"><div className="glass-surface content-group upcoming-group"><div className="section-head"><div><span className="eyebrow">{season} 赛季日历</span><h2>接下来的比赛</h2><p>开赛时间统一为北京时间。</p></div><Link className="text-link" href="/races">全部 {calendar.length} 站 ↗</Link></div><div className="season-preview">{upcoming.map(race=><Link key={race.round} href={`/races/${race.round}`}><span className="race-round">{String(race.round).padStart(2,'0')}</span><div><h3>{race.nameZh||race.name}</h3><p>{race.circuitName}</p><time>{race.raceStartUTC?formatBeijingDisplay(race.raceStartUTC):'正赛时间待定'}</time></div></Link>)}{!upcoming.length&&<p className="data-note">{calendar.length?'本分站之后暂无后续赛程，历史比赛请查看完整赛历。':'赛历暂不可用，请稍后重试。'}</p>}</div></div></div></section>
@@ -46,7 +50,7 @@ async function CalendarAndTools() {
 </>;
 }
 async function PreviousRace() {
- const previousRace=(await defaultF1Service.getLastRaceResultResult()).data;
+ const previousRace=(await loadLastRace()).data;
  return <>  {previousRace&&<section className="editorial-section section-secondary"><div className="container"><div className="home-recap glass-surface"><div className="section-head"><div><span className="eyebrow">上一站回顾</span><h2>{previousRace.nameZh||previousRace.name}</h2></div></div><div className="home-history"><div><small>正赛冠军</small><strong>{previousRace.winner?.name||'暂无数据'}</strong><span>{previousRace.winner?.team}</span></div><div><small>{previousRace.pole?'杆位得主':previousRace.startingGridP1?'正赛发车首位（非杆位确认）':'排位首位（杆位待核实）'}</small><strong>{previousRace.pole?.name||previousRace.startingGridP1?.name||previousRace.qualifyingP1?.name||'暂无数据'}</strong><span>{previousRace.pole?.team||previousRace.startingGridP1?.team}</span></div><div><small>本场最快圈速</small><strong>{previousRace.fastestLap?.name||'暂无数据'}</strong><span>{previousRace.fastestLap?.lapTime}{previousRace.fastestLap?.lap?<> · 第 {previousRace.fastestLap.lap} 圈</>:null}</span></div></div><div className="source-links">{previousRace.sourceUrls?.raceResult&&<a target="_blank" rel="noopener noreferrer" href={previousRace.sourceUrls.raceResult}>官方正赛赛果 ↗</a>}{previousRace.sourceUrls?.qualifying&&<a target="_blank" rel="noopener noreferrer" href={previousRace.sourceUrls.qualifying}>官方排位成绩 ↗</a>}{previousRace.sourceUrls?.fastestLaps&&<a target="_blank" rel="noopener noreferrer" href={previousRace.sourceUrls.fastestLaps}>官方最快圈成绩 ↗</a>}</div></div></div></section>}</>;
 }
 function CoverPending(){return <div className="home-loading" role="status"><div className="race-cover"><div className="race-cover-copy"><p className="race-cover-series"><i aria-hidden="true"/>世界一级方程式锦标赛</p><div className="race-status">分站数据同步中</div><h1>下一站大奖赛</h1><p className="race-cover-subtitle">正在读取真实赛程与赛道信息…</p><div className="cover-countdown"><p className="data-note">开赛时间以实际公布的赛程为准。</p></div><div className="cover-actions"><Link href="/races" className="btn-primary">查看赛历 ↗</Link></div></div><div className="race-cover-visual" style={{minHeight:380,display:'grid',placeItems:'center'}}><span className="data-note" style={{color:'#62656b'}}>赛道档案加载中</span></div></div></div>}
