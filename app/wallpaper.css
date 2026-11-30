@@ -1,9 +1,17 @@
-/* One decorative decoder, independent from route-specific transparent glass. */
+/* Keep the UHD poster and forest animation behind the site. */
 html[data-wallpaper=on] body{background:transparent}
 .site-wallpaper{position:fixed;inset:0;z-index:-1;overflow:hidden;pointer-events:none;user-select:none;background:#101318}
-.wallpaper-poster,.wallpaper-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:62% 50%;pointer-events:none}
-.wallpaper-video{opacity:0;transition:opacity 180ms ease}
-.site-wallpaper[data-playing=true] .wallpaper-video{opacity:1}
+.wallpaper-poster,.forest-motion{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.wallpaper-poster{object-fit:cover;object-position:center}
+.forest-motion>div{position:absolute}
+.forest-mist{inset:24% 12% 11%;background:radial-gradient(ellipse at 32% 48%,#b7e6bd4a,transparent 60%),radial-gradient(ellipse at 70% 75%,#7cba9b38,transparent 55%);animation:forest-mist 26s ease-in-out infinite alternate}
+.forest-light{inset:14% 16% 14% 6%;background:radial-gradient(ellipse 55% 12% at 40% 52%,#e7dfa046,transparent 90%);transform-origin:32% 50%;animation:forest-light 21s ease-in-out infinite alternate}
+.forest-glimmers{left:28%;right:17%;top:29%;bottom:23%;background:radial-gradient(circle at 20% 63%,#f0d893ad 0 1px,transparent 3px),radial-gradient(circle at 42% 37%,#f5e5b5a3 0 1px,transparent 3px),radial-gradient(circle at 68% 76%,#faf5bdad 0 1px,transparent 3px),radial-gradient(circle at 82% 25%,#e8bd7b9c 0 1px,transparent 3px);animation:forest-glimmers 18s ease-in-out infinite}
+.site-wallpaper[data-paused=true] .forest-motion>div{animation-play-state:paused}
+@keyframes forest-mist{from{transform:translate3d(-6%,2%,0);opacity:.3}to{transform:translate3d(7%,-3%,0);opacity:.71}}
+@keyframes forest-light{from{transform:rotate(17deg) translate3d(-4%,0,0);opacity:.23}to{transform:rotate(25deg) translate3d(3%,2%,0);opacity:.64}}
+@keyframes forest-glimmers{0%,100%{transform:translate3d(0,6%,0);opacity:0}35%{opacity:.7}65%{transform:translate3d(8%,-6%,0);opacity:.4}}
+@media(max-width:767px){.forest-mist{inset:28% 3% 16%}.forest-glimmers{left:15%;right:12%}}
 .wallpaper-toggle{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:max(16px,env(safe-area-inset-bottom));z-index:110;display:grid;place-items:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #ffffff50;background:transparent;color:#f5f7fa;cursor:pointer}
 .wallpaper-toggle[aria-pressed=true]{border-color:#f27972}
 .wallpaper-toggle:focus-visible{outline:2px solid var(--accent-action);outline-offset:4px}
@@ -19,7 +27,7 @@ body:has(.mobile-admin-bottom-nav) .wallpaper-toggle{bottom:calc(100px + env(saf
 .site-footer{background:transparent;-webkit-backdrop-filter:var(--glass-filter);backdrop-filter:var(--glass-filter);box-shadow:inset 0 1px 0 #ffffff66}
 .mobile-menu{background:#101318dc!important;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
 .site-header.menu-open{z-index:99999!important}
-@media(prefers-reduced-motion:reduce){.header-optics::after{background:none}.wallpaper-video{transition:none}}
+@media(prefers-reduced-motion:reduce){.header-optics::after{background:none}.forest-motion{display:none}}
 @media(prefers-reduced-transparency:reduce){.site-header,.site-footer,.mobile-menu{background:#181c22!important;-webkit-backdrop-filter:none;backdrop-filter:none}.header-optics{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){.site-header,.site-footer,.mobile-menu{background:#181c22!important}}
 @media(forced-colors:active){.site-header,.site-footer,.mobile-menu{background:Canvas!important;color:CanvasText;-webkit-backdrop-filter:none;backdrop-filter:none}.header-optics,.site-wallpaper{display:none}}

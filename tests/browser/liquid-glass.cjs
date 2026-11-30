@@ -40,7 +40,7 @@ const out=process.env.QA_ARTIFACT_DIR||path.join(require('node:os').tmpdir(),'ap
   assert.ok((await page.getByRole('dialog',{name:'网站导航',exact:true}).boundingBox()).height>700);
   await page.keyboard.press('Escape');
   await page.emulateMedia({reducedMotion:'reduce'});await page.setViewportSize({width:1440,height:1000});await page.goto(base+'/');await page.locator('.race-cover').waitFor({timeout:60000});
-  await page.waitForFunction(()=>document.documentElement.dataset.wallpaper==='on'&&!document.querySelector('.wallpaper-video'));
+  await page.waitForFunction(()=>document.documentElement.dataset.wallpaper==='on'&&!document.querySelector('.forest-motion'));
   assert.equal(await page.locator('[data-glass-mode=refracted]').count(),0,'reduced motion avoids optional refraction');
   assert.match(await filter(page.locator('.race-cover')),/blur\(8px\)/,'reduced motion keeps readable glass');
   assert.deepEqual(errors,[]);console.log('PASS '+engine+': desktop/mobile glass, source cleanup, unchanged geometry, menu and reduced motion');
