@@ -8,6 +8,7 @@ type Connection = EventTarget & { saveData?: boolean; effectiveType?: string };
 export function WallpaperBackground() {
   const [ready, setReady] = useState(false);
   const [enabled, setEnabled] = useState(false);
+  const [compact, setCompact] = useState(false);
   const [motionAllowed, setMotionAllowed] = useState(false);
   const [visible, setVisible] = useState(false);
   const [posterReady, setPosterReady] = useState(false);
@@ -16,6 +17,8 @@ export function WallpaperBackground() {
 
   useEffect(() => {
     const motion = matchMedia('(prefers-reduced-motion: reduce)');
+    const mobile = matchMedia('(max-width: 767px)');
+    const updateSize = () => { setPosterReady(false); setCompact(mobile.matches); };
     const connection = (navigator as Navigator & { connection?: Connection }).connection;
     const updateMotion = () => setMotionAllowed(!motion.matches && !connection?.saveData &&
       !/^(slow-)?2g$/.test(connection?.effectiveType || ''));
@@ -28,11 +31,13 @@ export function WallpaperBackground() {
     const storage = (event: StorageEvent) => {
       if (event.key === preferenceKey || event.key === null) readPreference();
     };
+    updateSize();
     updateMotion();
     updateVisibility();
     readPreference();
     setReady(true);
     motion.addEventListener('change', updateMotion);
+    mobile.addEventListener('change', updateSize);
     connection?.addEventListener('change', updateMotion);
     window.addEventListener('storage', storage);
     document.addEventListener('visibilitychange', updateVisibility);
@@ -40,6 +45,7 @@ export function WallpaperBackground() {
     window.addEventListener('pageshow', updateVisibility);
     return () => {
       motion.removeEventListener('change', updateMotion);
+      mobile.removeEventListener('change', updateSize);
       connection?.removeEventListener('change', updateMotion);
       window.removeEventListener('storage', storage);
       document.removeEventListener('visibilitychange', updateVisibility);
@@ -80,11 +86,10 @@ export function WallpaperBackground() {
 
   return <>
     {active && <div className="site-wallpaper" aria-hidden="true" data-paused={!visible}>
-      <picture>
-        <source media="(max-width: 767px)" srcSet="/wallpapers/early-morning-forest-portrait.webp" width={2160} height={3840} />
-        <img className="wallpaper-poster" src="/wallpapers/early-morning-forest-4k.webp" alt="" width={3840} height={2160}
-          decoding="async" fetchPriority="low" onLoad={() => setPosterReady(true)} onError={() => setPosterReady(false)} />
-      </picture>
+      <img className="wallpaper-poster"
+        src={compact ? '/wallpapers/early-morning-forest-portrait.webp' : '/wallpapers/early-morning-forest-4k.webp'}
+        alt="" width={compact ? 2160 : 3840} height={compact ? 3840 : 2160}
+        decoding="async" fetchPriority="low" onLoad={() => setPosterReady(true)} onError={() => setPosterReady(false)} />
       {posterReady && motionAllowed && motionReady && <div className="forest-motion">
         <div className="forest-mist" />
         <div className="forest-light" />
