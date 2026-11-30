@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react';
 import styles from './physical-helmet.module.css';
 
-/** Original SVG object; bounded spring simulation runs only while moving and visible. */
+/** Racing helmet; bounded spring simulation runs only while moving and visible. */
 export default function PhysicalHelmet(){
  const root=useRef<HTMLButtonElement>(null);
  const [celebrating,setCelebrating]=useState(false);
@@ -13,24 +13,22 @@ export default function PhysicalHelmet(){
   const slot=root.current?.parentElement;
   const panel=el.closest<HTMLElement>('.race-cover-visual');
   if(!slot||!panel)return;
-  type Travel = {left:number;right:number;up:number;down:number};
-  type Press = {id:number;x:number;y:number;anchorX:number;anchorY:number;time:number;vx:number;vy:number;touch:boolean;bounds:Travel};
+  type Press = {id:number;x:number;y:number;anchorX:number;anchorY:number;time:number;vx:number;vy:number};
   const clamp=(value:number,min:number,max:number)=>Math.max(min,Math.min(max,value));
-  const measureTravel=():Travel=>{
-   const anchor=slot.getBoundingClientRect(), edge=panel.getBoundingClientRect();
-   const inset=anchor.width<130?16:22;
-   return {
-    left:clamp(anchor.left-edge.left-inset,0,180),right:clamp(edge.right-anchor.right-inset,0,62),
-    up:clamp(anchor.top-edge.top-inset,0,76),down:clamp(edge.bottom-anchor.bottom-inset,0,124)
-   };
+  const measureRadius=()=>{
+   const anchor=slot.getBoundingClientRect(),edge=panel.getBoundingClientRect();
+   const compact=anchor.width<130,inset=compact?16:22;
+   return Math.max(0,Math.min(compact?64:96,anchor.left-edge.left-inset,edge.right-anchor.right-inset,
+    anchor.top-edge.top-inset,edge.bottom-anchor.bottom-inset));
   };
-  const elasticTravel=(distance:number,before:number,after:number)=>{
-   const reach=distance<0?before:after;
-   return reach*Math.tanh(distance/(30+reach*.72));
+  const limitVector=(x:number,y:number,radius:number)=>{
+   const length=Math.hypot(x,y);
+   const factor=length>radius?radius/length:1;
+   return [x*factor,y*factor] as const;
   };
   let visible=false,frame=0,last=0,x=0,y=0,vx=0,vy=0,tx=0,ty=0;
   let idle:ReturnType<typeof setTimeout>|undefined;
-  let press:Press|null=null, bounds:Travel|null=null, tracking=false, hoverBlockedUntil=0;
+  let press:Press|null=null, radius=0, tracking=false, hoverBlockedUntil=0;
   let dragged=false,streak=0,lastActivation=0;
   let celebration:ReturnType<typeof setTimeout>|null=null;
   const clearCelebration=()=>{
@@ -55,10 +53,14 @@ export default function PhysicalHelmet(){
    vx+=((tx-x)*stiffness-vx*damping)*dt;
    vy+=((ty-y)*stiffness-vy*damping)*dt;
    const nextX=x+vx*dt,nextY=y+vy*dt;
-   x=bounds?clamp(nextX,-bounds.left,bounds.right):nextX;
-   y=bounds?clamp(nextY,-bounds.up,bounds.down):nextY;
-   if(x!==nextX)vx*=-.16;
-   if(y!==nextY)vy*=-.16;
+   [x,y]=limitVector(nextX,nextY,radius);
+   if(x!==nextX||y!==nextY){
+    const length=Math.hypot(nextX,nextY);
+    const nx=nextX/length,ny=nextY/length;
+    const outward=Math.max(0,vx*nx+vy*ny);
+    vx-=outward*1.16*nx;
+    vy-=outward*1.16*ny;
+   }
    if(Math.abs(x-tx)+Math.abs(y-ty)+Math.abs(vx)+Math.abs(vy)<.35){
     x=tx;y=ty;vx=vy=0;last=0;
    }else frame=requestAnimationFrame(tick);
@@ -72,8 +74,8 @@ export default function PhysicalHelmet(){
   };
   const down=(e:PointerEvent)=>{
    if(press||!e.isPrimary||e.button!==0)return;
-   bounds=measureTravel();
-   press={id:e.pointerId,x:e.clientX,y:e.clientY,anchorX:x,anchorY:y,time:e.timeStamp,vx:0,vy:0,touch:e.pointerType==='touch',bounds};
+   radius=measureRadius();
+   press={id:e.pointerId,x:e.clientX,y:e.clientY,anchorX:x,anchorY:y,time:e.timeStamp,vx:0,vy:0};
    dragged=false;
    el.setPointerCapture(e.pointerId);
    if(motion.matches)return;
@@ -87,20 +89,17 @@ export default function PhysicalHelmet(){
     const dx=e.clientX-press.x,dy=e.clientY-press.y;
     dragged||=Math.hypot(dx,dy)>8;
     if(!tracking)return;
-    const edge=press.bounds;
-    const nextX=clamp(press.anchorX+elasticTravel(dx,edge.left,edge.right),-edge.left,edge.right);
-    const nextY=press.touch?0:clamp(press.anchorY+elasticTravel(dy,edge.up,edge.down),-edge.up,edge.down);
+    const distance=Math.hypot(dx,dy);
+    const scale=distance?radius*Math.tanh(distance/(30+radius*.72))/distance:0;
+    const [nextX,nextY]=limitVector(press.anchorX+dx*scale,press.anchorY+dy*scale,radius);
     const dt=clamp(e.timeStamp-press.time,8,55)/1000;
-    press.vx=clamp(press.vx*.28+(nextX-tx)/dt*.72,-1050,1050);
-    press.vy=clamp(press.vy*.28+(nextY-ty)/dt*.72,-1050,1050);
+    [press.vx,press.vy]=limitVector(press.vx*.28+(nextX-tx)/dt*.72,press.vy*.28+(nextY-ty)/dt*.72,1050);
     press.time=e.timeStamp;
     tx=nextX;ty=nextY;
     wake();
    }else if(!press&&e.pointerType==='mouse'&&!limited&&performance.now()>hoverBlockedUntil){
     const rect=slot.getBoundingClientRect();
-    const edge=bounds??=measureTravel();
-    tx=clamp((e.clientX-rect.left-rect.width/2)*.14,-edge.left,edge.right);
-    ty=clamp((e.clientY-rect.top-rect.height/2)*.12,-edge.up,edge.down);
+    [tx,ty]=limitVector((e.clientX-rect.left-rect.width/2)*.14,(e.clientY-rect.top-rect.height/2)*.14,radius);
     wake();
    }
   };
@@ -110,8 +109,7 @@ export default function PhysicalHelmet(){
    dragged||=cancelled||Math.hypot(e.clientX-press.x,e.clientY-press.y)>8;
    if(dragged)streak=0;
    if(tracking&&dragged&&!cancelled&&e.timeStamp-press.time<90){
-    vx=clamp(vx*.4+press.vx*.82,-950,950);
-    vy=clamp(vy*.4+press.vy*.82,-950,950);
+    [vx,vy]=limitVector(vx*.4+press.vx*.82,vy*.4+press.vy*.82,950);
    }
    if(dragged)hoverBlockedUntil=performance.now()+520;
    press=null;
@@ -119,15 +117,16 @@ export default function PhysicalHelmet(){
    if(!cancelled&&el.hasPointerCapture(e.pointerId))el.releasePointerCapture(e.pointerId);
   };
   const leave=()=>{if(!tracking)release();};
-  const impulse=(direction:number)=>{
+  const impulse=(dx:number,dy=0)=>{
    if(motion.matches||tracking)return;
-   bounds=measureTravel();
-   vx=direction*355;vy=-150;
+   radius=measureRadius();
+   vx=dx*355;vy=dy*355;
    wake();
   };
   const key=(e:KeyboardEvent)=>{
    if(e.repeat&&(e.key==='Enter'||e.key===' ')){e.preventDefault();return;}
    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();impulse(e.key==='ArrowLeft'?-1:1);}
+   if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();impulse(0,e.key==='ArrowUp'?-1:1);}
   };
   const activate=(e:MouseEvent)=>{
    if(e.detail===0)impulse(-1);
@@ -142,7 +141,7 @@ export default function PhysicalHelmet(){
   };
   const idleKick=()=>{
    if(!limited&&visible&&!document.hidden&&!motion.matches&&!tracking&&Math.abs(x)+Math.abs(y)<2){
-    bounds=measureTravel();vx=-39;vy=-54;wake();
+    radius=measureRadius();vx=-39;vy=-54;wake();
    }
   };
   const reset=()=>{
@@ -159,11 +158,8 @@ export default function PhysicalHelmet(){
   });
   observer.observe(slot);
   const resize=new ResizeObserver(()=>{
-   const refreshed=measureTravel();
-   bounds=refreshed;
-   if(press)press.bounds=refreshed;
-   tx=clamp(tx,-refreshed.left,refreshed.right);
-   ty=clamp(ty,-refreshed.up,refreshed.down);
+   radius=measureRadius();
+   [tx,ty]=limitVector(tx,ty,radius);
    if(x||y)wake();
   });
   resize.observe(panel);
