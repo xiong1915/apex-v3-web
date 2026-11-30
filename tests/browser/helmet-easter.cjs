@@ -40,6 +40,19 @@ if (!/^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/.test(base)) {
     assert.equal(await pass.evaluate(el => getComputedStyle(el.parentElement).pointerEvents), 'none');
     await pass.waitFor({ state: 'detached', timeout: 4500 });
 
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await page.waitForTimeout(1050);
+    for (let i = 0; i < 4; i++) await click();
+    const rest = await helmet.boundingBox();
+    const centerX = rest.x + rest.width / 2;
+    const centerY = rest.y + rest.height / 2;
+    await page.mouse.move(centerX, centerY);
+    await page.mouse.down();
+    await page.mouse.move(centerX - 200, centerY, { steps: 3 });
+    await page.mouse.up();
+    await click();
+    assert.equal(await pass.count(), 0, 'a drag released outside still interrupts the click streak in reduced motion');
+
     const mobile = await browser.newPage({
       viewport: { width: 390, height: 844 },
       hasTouch: true,
