@@ -67,7 +67,11 @@ export function LiveTimingCenter({initialData}:LiveTimingCenterProps={}){
   const refresh=()=>{if(timer)clearTimeout(timer);if(inFlight)refreshPending=true;else void poll();};refreshRef.current=refresh;
   const visibility=()=>{if(document.hidden){if(timer)clearTimeout(timer);controller?.abort();}else{setNow(Date.now()+offset.current);refresh();}};
   const clock=setInterval(()=>{if(!document.hidden)setNow(Date.now()+offset.current);},1000);setNow(Date.now());
-  document.addEventListener('visibilitychange',visibility);void poll();
+  document.addEventListener('visibilitychange',visibility);
+  const hasFreshInitialSnapshot = query === initialQuery.current && initialData?.meeting &&
+   !initialData.isStale && dataRef.current === initialData;
+  if (hasFreshInitialSnapshot) schedule(initialData.availability.timingPublic ? 3000 : 60000);
+  else void poll();
   return()=>{disposed=true;if(timer)clearTimeout(timer);clearInterval(clock);controller?.abort();document.removeEventListener('visibilitychange',visibility);};
  },[query,initialData]);
 
