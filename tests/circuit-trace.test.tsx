@@ -17,5 +17,9 @@ test('unknown or historically invalid layouts never display a different circuit'
   assert.match(renderToStaticMarkup(<CircuitTrace circuitId="americas" season="1950" />), /真实赛道构型暂缺/);
   const markup = renderToStaticMarkup(<CircuitTrace circuitId="americas" season="2026" />);
   assert.match(markup, /pathLength="1"/);
+  assert.equal(markup.split('d="' + circuitOutlines.americas + '"').length - 1, 1, 'both strokes share one copy of the circuit shape');
+  const id = /<path id="([^"]+)"/.exec(markup)?.[1];
+  assert.ok(id);
+  assert.equal(markup.split('href="#' + id + '"').length - 1, 2);
   assert.match(markup, /role="img"/);
 });
