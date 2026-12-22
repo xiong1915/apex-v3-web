@@ -10,10 +10,10 @@ import { GlassComposer } from '@/components/glass/GlassComposer';
 import { GlassButton } from '@/components/glass/GlassButton';
 
 const SUGGESTIONS = [
-  '2026 赛季当前车手积分榜前五名是谁？',
-  '新加坡大奖赛正赛几点开赛？包含冲刺赛吗？',
-  '解释一下什么是 Undercut 战术以及它的成功前提',
-  '谁是上一场大奖赛的分站冠军？'
+  '2026 赛季车手与车队总冠军分别是谁？最终积分榜前五如何？',
+  '2027 赛季 F1 季前冬测和巴林揭幕战是什么时候？',
+  '总结 2026 赛季阿布扎比收官站的正赛前三与最快圈速',
+  '解释一下什么是 Undercut 战术以及它的成功前提'
 ];
 
 export function AIAccountHint() {

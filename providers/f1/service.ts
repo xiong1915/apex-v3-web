@@ -440,16 +440,41 @@ export class F1Service {
     }
     return [];
   }
-  async getRaceCover(season = String(new Date().getUTCFullYear())) {
-    const result = await this.getCalendarResult(season);
+  async getRaceCover(season?: string, now: Date = new Date()) {
+    const requestedSeason = season || String(now.getUTCFullYear());
+    let activeSeason = requestedSeason;
+    let result = await this.getCalendarResult(activeSeason);
+    // 跨年休赛期（如 2027-01-01 上游尚未发布新赛季赛历）自动回退至上一完赛赛季，避免首页空白
+    if (!season && result.data.length === 0 && Number(activeSeason) > 1950) {
+      const previousSeason = String(Number(activeSeason) - 1);
+      const fallbackResult = await this.getCalendarResult(previousSeason);
+      if (fallbackResult.data.length > 0) {
+        activeSeason = previousSeason;
+        result = fallbackResult;
+      }
+    }
     const calendar = result.data;
-    const now = new Date();
-    const historical = Number(season) < now.getUTCFullYear();
+    const historical = Number(activeSeason) < now.getUTCFullYear();
     const currentMeeting = (!historical && calendar.find(m => Date.parse(m.raceStartUTC) + 4 * 3600000 > now.getTime())) || calendar.at(-1) || {
-      meetingId:'tbd',round:0,season,name:'赛程同步中',nameZh:'赛程同步中',country:'',locality:'',circuitId:'unknown',circuitName:'待定',raceStartUTC:'',sessions:[],isSprintWeekend:false
+      meetingId:'tbd',round:0,season:activeSeason,name:'赛程同步中',nameZh:'赛程同步中',country:'',locality:'',circuitId:'unknown',circuitName:'待定',raceStartUTC:'',sessions:[],isSprintWeekend:false
     };
-    return {season, calendar, currentMeeting, nextSession: historical ? {session:null,status:'FINISHED' as const,targetUtcMs:null,targetIso:null} : getNextRelevantSession(currentMeeting.sessions || [], now),
-      dataSource:result.source, updatedAt:result.fetchedAt, isStale:result.isStale, totalRounds:calendar.length};
+    const lastRaceStartMs = Date.parse(currentMeeting.raceStartUTC || '');
+    const seasonFinished = calendar.length > 0 && (
+      historical ||
+      (currentMeeting.round === calendar.length && Number.isFinite(lastRaceStartMs) && lastRaceStartMs + 4 * 3600000 <= now.getTime())
+    );
+    return {
+      season: activeSeason,
+      calendar,
+      currentMeeting,
+      nextSession: (historical || seasonFinished)
+        ? {session:null,status:'FINISHED' as const,targetUtcMs:null,targetIso:null}
+        : getNextRelevantSession(currentMeeting.sessions || [], now),
+      dataSource: result.source,
+      updatedAt: result.fetchedAt,
+      isStale: result.isStale,
+      totalRounds: calendar.length
+    };
   }
 
   async invalidateOverview(season: string): Promise<void> {
