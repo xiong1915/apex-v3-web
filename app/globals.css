@@ -18,8 +18,11 @@ body {
   background:var(--bg-primary);
   color:var(--text-primary);
   font-family:var(--font-sans);
+  font-size:15px;
+  font-weight:500;
   font-variant-numeric:tabular-nums;
-  line-height:1.65;
+  line-height:1.6;
+  text-shadow:var(--text-shadow-body);
   -webkit-font-smoothing:antialiased
 }
 main {
@@ -49,8 +52,9 @@ img,svg {
 h1,h2,h3 {
   font-family:var(--font-display);
   line-height:1.25;
-  font-weight:650;
-  letter-spacing:-.035em;
+  font-weight:700;
+  letter-spacing:-.03em;
+  text-shadow:var(--text-shadow-heading);
   text-wrap:balance
 }
 h1 {
@@ -79,8 +83,10 @@ em {
   font-variant-numeric:tabular-nums
 }
 .eyebrow {
-  font-size:11px;
-  letter-spacing:.1em
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:.08em;
+  color:var(--text-secondary)
 }
 .skip-link {
   position:fixed;
