@@ -25,9 +25,9 @@
   --bg-light-elevated:transparent;
   --text-primary:rgba(255,255,255,.96);
   --text-secondary:rgba(255,255,255,.92);
-  --text-muted:rgba(255,255,255,.78);
+  --text-muted:rgba(255,255,255,.86);
   --text-dark-primary:rgba(255,255,255,.96);
-  --text-dark-secondary:rgba(255,255,255,.86);
+  --text-dark-secondary:rgba(255,255,255,.88);
   --text-shadow-body:0 1px 3px rgba(0,0,0,.85),0 0 12px rgba(0,0,0,.55);
   --text-shadow-heading:0 2px 6px rgba(0,0,0,.9),0 0 24px rgba(0,0,0,.6);
   --line-dark:rgba(255,255,255,.16);

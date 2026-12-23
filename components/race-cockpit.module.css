@@ -9,20 +9,20 @@
 .countdown>span{display:flex;flex-direction:column;gap:4px}
 .countdown strong{font-family:var(--font-mono);font-size:34px;font-weight:700;line-height:1.2;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
 .countdown small{font-size:13px;font-weight:500;color:rgba(255,255,255,.82)}
-.disclaimer{margin:0 0 8px;max-width:36em;font-size:13px;color:rgba(255,255,255,.78)}
+.disclaimer{margin:0 0 8px;max-width:36em;font-size:13px;color:rgba(255,255,255,.88)}
 .primary{display:inline-flex;align-items:center;justify-content:space-between;gap:16px;min-height:42px;padding:10px 20px;border-radius:var(--radius-pill);background:transparent;color:var(--text-primary);text-decoration:none;font-size:14px;font-weight:600;margin-top:auto;transition:background .18s,border-color .18s,transform .18s}
 .primary:hover{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.7)}
-.schedule{padding:24px 28px;border-left:1px solid var(--glass-border-inner,rgba(255,255,255,.16));min-width:0}
+.schedule{padding:22px 24px;border-left:1px solid var(--glass-border-inner,rgba(255,255,255,.16));min-width:0}
 .scheduleHead{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:12px}
 .scheduleHead h3{font-size:18px;font-weight:700;margin:0}
 .scheduleHead span{font-size:13px;font-weight:600;letter-spacing:.06em;color:rgba(255,255,255,.86)}
 .sessions{list-style:none;padding:0;margin:0}
 .session{padding:14px 0;border-bottom:1px solid rgba(255,255,255,.12)}
 .session:last-child{border-bottom:0;padding-bottom:0}
-.sessionMain{display:grid;grid-template-columns:minmax(160px,1.05fr) minmax(135px,1fr) auto;align-items:center;gap:14px}
+.sessionMain{display:grid;grid-template-columns:minmax(150px,.9fr) minmax(185px,1.2fr) auto;align-items:center;gap:12px}
 .sessionMain>div{display:contents}
 .session h4{font-size:15px;font-weight:600;line-height:1.45;margin:0;color:var(--text-primary);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.status{font-size:13px;font-weight:500;color:rgba(255,255,255,.82);line-height:1.45}
+.status{font-size:13px;font-weight:500;color:rgba(255,255,255,.88);line-height:1.45}
 .session time{font-family:var(--font-mono);font-size:13px;font-weight:500;line-height:1.5;text-align:right;white-space:nowrap;color:rgba(255,255,255,.92);font-variant-numeric:tabular-nums}
 .next h4{font-weight:700}
 .next .status{color:var(--accent-action,#22d3ee)}
@@ -36,7 +36,7 @@
 .results{margin:10px 0 12px;padding-left:22px;font-size:14px;font-variant-numeric:tabular-nums}
 .results li{padding:3px 0}
 .footer{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px 20px;margin-top:16px}
-.note{font-size:13px;line-height:1.6;color:rgba(255,255,255,.84);max-width:640px}
+.note{font-size:13px;line-height:1.6;color:rgba(255,255,255,.88);max-width:640px}
 .note p{margin:8px 0;font-size:14px}
 .links{display:flex;gap:20px;flex-wrap:wrap;flex-shrink:0}
 .links a{font-size:14px;font-weight:600;line-height:1.6;min-height:36px;align-content:center;color:rgba(255,255,255,.94);text-decoration:none;border-bottom:1px solid rgba(255,255,255,.45)}
@@ -50,9 +50,9 @@
 @media(prefers-reduced-transparency:reduce){.workspace{background:#181c22;-webkit-backdrop-filter:none;backdrop-filter:none}}
 
 :global(.cockpit-group) .workspace {
-  border: 0;
-  border-block: 1px solid rgba(255,255,255,.16);
-  border-radius: 0;
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 14px;
+  margin: 0 clamp(16px, 3vw, 28px);
   background: transparent;
   box-shadow: none;
   -webkit-backdrop-filter: none;
