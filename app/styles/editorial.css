@@ -47,14 +47,18 @@
 }
 .race-status {
   display:flex;
-  gap:12px;
+  gap:10px;
   align-items:center;
   flex-wrap:wrap;
   font-size:13px;
   font-weight:600;
   letter-spacing:.06em;
   color:var(--text-secondary);
-  margin-bottom:6px
+  margin-bottom:8px
+}
+.race-status-meta {
+  font-weight:500;
+  color:rgba(255,255,255,.72)
 }
 .race-status>.status-dot {
   width:7px;
@@ -72,9 +76,10 @@
   text-shadow:var(--text-shadow-heading)
 }
 .race-cover-subtitle {
-  color:var(--text-secondary);
-  font-size:15px;
-  font-weight:500
+  color:rgba(255,255,255,.78);
+  font-size:14px;
+  font-weight:500;
+  font-variant-numeric:tabular-nums
 }
 .race-cover-date {
   display:flex;
@@ -307,7 +312,7 @@
   background:none;
   font-size:13px;
   font-weight:500;
-  color:var(--text-muted);
+  color:rgba(255,255,255,.68);
 }
 .race-cover .home-data-note a {
   min-height:36px;
@@ -671,10 +676,16 @@
 }
 
 /* Off-season milestone countdown, 2026 champions strip, and equal-height 2027 preview cards */
+.offseason-kicker {
+  font-size:13px;
+  font-weight:500;
+  color:rgba(255,255,255,.76);
+  margin:0
+}
 .offseason-countdown {
   display:flex;
   flex-direction:column;
-  gap:8px
+  gap:10px
 }
 .offseason-countdown > .data-note {
   padding:0;
@@ -733,7 +744,7 @@
   display:block;
   font:500 13px var(--font-mono);
   font-variant-numeric:tabular-nums;
-  color:var(--text-muted);
+  color:rgba(255,255,255,.72);
   margin-top:3px
 }
 .offseason-days {
@@ -748,15 +759,16 @@
   font-variant-numeric:tabular-nums
 }
 .offseason-days b {
-  font:700 30px var(--font-mono);
+  font:700 40px var(--font-mono);
   font-variant-numeric:tabular-nums;
   line-height:1;
-  letter-spacing:-.03em;
-  text-shadow:var(--text-shadow-heading)
+  letter-spacing:-.04em;
+  color:#22d3ee;
+  text-shadow:0 2px 10px rgba(0,0,0,.75),0 0 18px rgba(34,211,238,.28)
 }
 .offseason-days small {
   font:600 13px var(--font-sans);
-  color:var(--text-secondary);
+  color:rgba(255,255,255,.88);
   margin:0
 }
 .offseason-note {
@@ -807,9 +819,9 @@
 }
 .champion-cell small {
   display:block;
-  font:500 14px var(--font-mono);
+  font:500 13px var(--font-mono);
   font-variant-numeric:tabular-nums;
-  color:rgba(255,255,255,.88);
+  color:rgba(255,255,255,.72);
   margin:0;
   line-height:1.5
 }

@@ -4,7 +4,7 @@
 .kicker{font-weight:600;letter-spacing:.08em;color:rgba(255,255,255,.92)}
 .focus h3{font-size:22px;font-weight:700;line-height:1.35;letter-spacing:-.025em;margin:4px 0 2px;overflow-wrap:anywhere;text-shadow:var(--text-shadow-heading)}
 .focus>time{font-size:14px;font-weight:500;line-height:1.6;font-variant-numeric:tabular-nums;color:rgba(255,255,255,.92)}
-.muted{font-size:14px;color:rgba(255,255,255,.9);margin:0}
+.muted{font-size:14px;color:rgba(255,255,255,.9);margin:0;white-space:pre-line;line-height:1.8}
 .countdown{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px;margin:16px 0 8px;width:100%;max-width:340px;font-variant-numeric:tabular-nums}
 .countdown>span{display:flex;flex-direction:column;gap:4px}
 .countdown strong{font-family:var(--font-mono);font-size:34px;font-weight:700;line-height:1.2;letter-spacing:-.03em;font-variant-numeric:tabular-nums}

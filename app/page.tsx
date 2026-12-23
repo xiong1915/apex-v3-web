@@ -122,7 +122,7 @@ async function Championship() {
  const { season, drivers, teams } = await loadActiveStandings(cover.season);
  const driverStandings = drivers.data;
  const constructorStandings = teams.data;
- return <>  <section className="editorial-section paper-section"><div className="container championship-spread"><div className="championship-context"><span className="eyebrow">{seasonEnded ? `${season} 赛季收官 · 最终积分榜` : `锦标赛 · ${season}`}</span><h2>{seasonEnded ? `${season} 年度总冠军与终榜` : '积分背后的较量'}</h2><p>{seasonEnded ? `${season} 赛季 ${cover.totalRounds || ''} 站已全部收官，以下为年度车手与车队最终积分格局。所有排名依据当前可用官方数据。` : '车手与车队积分，呈现每一站之后的争冠格局。所有排名依据当前可用数据，不推测未公布的结果。'}</p><Link href={`/standings?season=${season}`} className="text-link">完整积分榜 ↗</Link><p className="data-note">{driverStandings[0]?.officialRound ? `${seasonEnded ? `收官第 ${driverStandings[0].officialRound} 站最终积分快照` : `第 ${driverStandings[0].officialRound} 站积分快照`}；场次范围请查看完整积分榜` : '积分统计范围待核实'}</p></div><ChampionshipBattle drivers={driverStandings.slice(0,5).map(d=>({id:d.driverId||d.code,rank:d.rank,name:d.name,detail:d.team,points:d.points,href:`/drivers/${d.driverId||d.code.toLowerCase()}`}))} teams={constructorStandings.slice(0,5).map(t=>({id:t.teamId,rank:t.rank,name:t.name,detail:t.nameEn,points:t.points,href:`/teams/${t.teamId}`}))}/></div></section></>;
+ return <>  <section className="editorial-section paper-section"><div className="container championship-spread"><div className="championship-context"><span className="eyebrow">{seasonEnded ? `${season} 最终积分榜` : `锦标赛 · ${season}`}</span><h2>{seasonEnded ? `${season} 年度终榜` : '积分榜'}</h2><p>{driverStandings[0]?.officialRound ? `截止第 ${driverStandings[0].officialRound} 站快照` : '按当前可用官方数据'}</p><Link href={`/standings?season=${season}`} className="text-link">完整积分榜 ↗</Link></div><ChampionshipBattle drivers={driverStandings.slice(0,5).map(d=>({id:d.driverId||d.code,rank:d.rank,name:d.name,detail:d.team,points:d.points,href:`/drivers/${d.driverId||d.code.toLowerCase()}`}))} teams={constructorStandings.slice(0,5).map(t=>({id:t.teamId,rank:t.rank,name:t.name,detail:t.nameEn,points:t.points,href:`/teams/${t.teamId}`}))}/></div></section></>;
 }
 
 async function CalendarAndTools() {
@@ -137,13 +137,13 @@ async function CalendarAndTools() {
    {seasonEnded && !upcoming.length && offseason ? <>
     <div className="section-head">
      <div>
-      <span className="eyebrow">{offseason.nextSeason} 赛季前瞻 · FIA 官方公布日程</span>
-      <h2>{offseason.nextSeason} 新赛季赛历预览</h2>
-      <p>共 {offseason.totalRounds} 站大奖赛，含 {offseason.sprintCount} 站冲刺周末（{offseason.returningCircuitsZh}）。具体发车时刻待 FIA 公布。</p>
+      <span className="eyebrow">{offseason.nextSeason} 赛历前瞻</span>
+      <h2>{offseason.nextSeason} 新赛季赛历</h2>
+      <p>{offseason.totalRounds} 站 · {offseason.sprintCount} 场冲刺周末 · 发车时刻待公布</p>
      </div>
      <div className="section-head-links">
-      <Link className="text-link" href={`/races?season=${season}`}>回顾 {season} 全部 {calendar.length} 站 ↗</Link>
-      <a className="text-link" href={offseason.officialCalendarUrl} target="_blank" rel="noopener noreferrer">F1 {offseason.nextSeason} 官方赛历 ↗</a>
+      <Link className="text-link" href={`/races?season=${season}`}>{season} 全季 {calendar.length} 站 ↗</Link>
+      <a className="text-link" href={offseason.officialCalendarUrl} target="_blank" rel="noopener noreferrer">FIA 官方赛历 ↗</a>
      </div>
     </div>
     <div className="season-preview">
@@ -163,8 +163,8 @@ async function CalendarAndTools() {
     <div className="season-preview">{upcoming.map(race=><Link key={race.round} href={`/races/${race.round}`}><span className="race-round">{String(race.round).padStart(2,'0')}</span><div><h3>{race.nameZh||race.name}</h3><p>{race.circuitName}</p><time>{race.raceStartUTC?formatBeijingDisplay(race.raceStartUTC):'正赛时间待定'}</time></div></Link>)}{!upcoming.length&&<p className="data-note">{calendar.length?'本分站之后暂无后续赛程，历史比赛请查看完整赛历。':'赛历暂不可用，请稍后重试。'}</p>}</div>
    </>}
   </div></div></section>
-  <section className="editorial-section" style={{paddingTop:0}}><div className="container"><div className="profiles-spread glass-surface content-group archive-group"><Link className="profile-feature" href="/drivers"><div><span className="eyebrow">{season} 车手档案</span><h3>了解每一位竞争者</h3><p>赛季积分、车手表现与所属车队 ↗</p></div></Link><Link className="profile-feature" href="/teams"><div><span className="eyebrow">{season} 车队档案</span><h3>从制造商到领奖台</h3><p>车队阵容、总积分与分站胜绩 ↗</p></div></Link></div></div></section>
-  <section className="editorial-section" style={{paddingTop:0}}><div className="container"><div className="tools-spread glass-surface"><div className="tool-ai"><span className="eyebrow">tikeai · 赛事分析</span><h2>把问题交给你的赛事助手</h2><p>{seasonEnded ? '回顾 2026 赛季战绩、探讨 2027 新赛季规则与赛历，在可追溯的数据中理解比赛。' : '赛程、积分、车手与比赛规则。在可追溯的数据中理解比赛。'}</p><AISearchBox/><AIAccountHint/></div><div className="tool-live"><span className="eyebrow">{seasonEnded ? 'tikeai · 休赛期归档与互动' : 'tikeai LIVE TIMING · 实时数据'}</span><h2>{seasonEnded ? '成绩归档与引擎声浪' : '跟随每一节比赛'}</h2><p>{seasonEnded ? '休赛期可在赛事中心翻阅 2026 全季 23 站已收录成绩，或前往 Acoustic Rev 体验 V10/V8/V6 引擎声浪与直线加速赛。' : '赛程、北京时间倒计时与已收录成绩。完整实时计时的可用范围会明确标注。'}</p><div className="tool-live-links"><Link prefetch={false} href="/live" className="text-link">进入实时赛事中心 ↗</Link>{seasonEnded && <Link href="/rev" className="text-link">进入声浪室 ↗</Link>}</div><div className="live-circuit-preview" aria-hidden="true"><CircuitTrace circuitId={meeting.circuitId} season={season} meetingName={meeting.name}/></div></div></div></div></section>
+  <section className="editorial-section" style={{paddingTop:0}}><div className="container"><div className="profiles-spread glass-surface content-group archive-group"><Link className="profile-feature" href="/drivers"><div><span className="eyebrow">{season} 车手</span><h3>车手档案</h3><p>积分与所属车队</p></div></Link><Link className="profile-feature" href="/teams"><div><span className="eyebrow">{season} 车队</span><h3>车队档案</h3><p>阵容与总积分</p></div></Link></div></div></section>
+  <section className="editorial-section" style={{paddingTop:0}}><div className="container"><div className="tools-spread glass-surface"><div className="tool-ai"><span className="eyebrow">tikeai</span><h2>AI 赛事助手</h2><p>{seasonEnded ? '查询战绩、规则与 2027 赛历' : '查询赛程、积分与规则'}</p><AISearchBox/><AIAccountHint/></div><div className="tool-live"><span className="eyebrow">{seasonEnded ? '归档与互动' : '实时数据'}</span><h2>{seasonEnded ? '成绩归档与声浪室' : '实时赛事中心'}</h2><p>{seasonEnded ? '翻阅全季成绩或体验 V10/V8/V6 引擎声浪' : '赛程倒计时与已收录成绩'}</p><div className="tool-live-links"><Link prefetch={false} href="/live" className="text-link">赛事中心 ↗</Link>{seasonEnded && <Link href="/rev" className="text-link">声浪室 ↗</Link>}</div><div className="live-circuit-preview" aria-hidden="true"><CircuitTrace circuitId={meeting.circuitId} season={season} meetingName={meeting.name}/></div></div></div></div></section>
  </>;
 }
 
